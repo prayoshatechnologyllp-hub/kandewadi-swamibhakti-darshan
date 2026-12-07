@@ -10,19 +10,31 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppealRouteImport } from './routes/appeal'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as EdarshanRouteImport } from './routes/edarshan'
 import { Route as StructureRouteImport } from './routes/structure'
 import { Route as AboutSlugRouteImport } from './routes/about.$slug'
+import { Route as ApiAdminStateRouteImport } from './routes/api.admin-state'
+import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as GallerySlugRouteImport } from './routes/gallery.$slug'
 import { Route as LegalSlugRouteImport } from './routes/legal.$slug'
+import { Route as PSlugRouteImport } from './routes/p.$slug'
 import { Route as SevaSlugRouteImport } from './routes/seva.$slug'
 import { Route as UtsavSlugRouteImport } from './routes/utsav.$slug'
+import { Route as ApiRazorpayConfigRouteImport } from './routes/api.razorpay.config'
+import { Route as ApiRazorpayCreateOrderRouteImport } from './routes/api.razorpay.create-order'
+import { Route as ApiRazorpayVerifyRouteImport } from './routes/api.razorpay.verify'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppealRoute = AppealRouteImport.update({
@@ -50,6 +62,16 @@ const AboutSlugRoute = AboutSlugRouteImport.update({
   path: '/about/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminStateRoute = ApiAdminStateRouteImport.update({
+  id: '/api/admin-state',
+  path: '/api/admin-state',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GallerySlugRoute = GallerySlugRouteImport.update({
   id: '/gallery/$slug',
   path: '/gallery/$slug',
@@ -58,6 +80,11 @@ const GallerySlugRoute = GallerySlugRouteImport.update({
 const LegalSlugRoute = LegalSlugRouteImport.update({
   id: '/legal/$slug',
   path: '/legal/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PSlugRoute = PSlugRouteImport.update({
+  id: '/p/$slug',
+  path: '/p/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SevaSlugRoute = SevaSlugRouteImport.update({
@@ -70,94 +97,158 @@ const UtsavSlugRoute = UtsavSlugRouteImport.update({
   path: '/utsav/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRazorpayConfigRoute = ApiRazorpayConfigRouteImport.update({
+  id: '/api/razorpay/config',
+  path: '/api/razorpay/config',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRazorpayCreateOrderRoute = ApiRazorpayCreateOrderRouteImport.update({
+  id: '/api/razorpay/create-order',
+  path: '/api/razorpay/create-order',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRazorpayVerifyRoute = ApiRazorpayVerifyRouteImport.update({
+  id: '/api/razorpay/verify',
+  path: '/api/razorpay/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/appeal': typeof AppealRoute
   '/contact': typeof ContactRoute
   '/edarshan': typeof EdarshanRoute
   '/structure': typeof StructureRoute
   '/about/$slug': typeof AboutSlugRoute
+  '/api/admin-state': typeof ApiAdminStateRoute
+  '/api/health': typeof ApiHealthRoute
   '/gallery/$slug': typeof GallerySlugRoute
   '/legal/$slug': typeof LegalSlugRoute
+  '/p/$slug': typeof PSlugRoute
   '/seva/$slug': typeof SevaSlugRoute
   '/utsav/$slug': typeof UtsavSlugRoute
+  '/api/razorpay/config': typeof ApiRazorpayConfigRoute
+  '/api/razorpay/create-order': typeof ApiRazorpayCreateOrderRoute
+  '/api/razorpay/verify': typeof ApiRazorpayVerifyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/appeal': typeof AppealRoute
   '/contact': typeof ContactRoute
   '/edarshan': typeof EdarshanRoute
   '/structure': typeof StructureRoute
   '/about/$slug': typeof AboutSlugRoute
+  '/api/admin-state': typeof ApiAdminStateRoute
+  '/api/health': typeof ApiHealthRoute
   '/gallery/$slug': typeof GallerySlugRoute
   '/legal/$slug': typeof LegalSlugRoute
+  '/p/$slug': typeof PSlugRoute
   '/seva/$slug': typeof SevaSlugRoute
   '/utsav/$slug': typeof UtsavSlugRoute
+  '/api/razorpay/config': typeof ApiRazorpayConfigRoute
+  '/api/razorpay/create-order': typeof ApiRazorpayCreateOrderRoute
+  '/api/razorpay/verify': typeof ApiRazorpayVerifyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/appeal': typeof AppealRoute
   '/contact': typeof ContactRoute
   '/edarshan': typeof EdarshanRoute
   '/structure': typeof StructureRoute
   '/about/$slug': typeof AboutSlugRoute
+  '/api/admin-state': typeof ApiAdminStateRoute
+  '/api/health': typeof ApiHealthRoute
   '/gallery/$slug': typeof GallerySlugRoute
   '/legal/$slug': typeof LegalSlugRoute
+  '/p/$slug': typeof PSlugRoute
   '/seva/$slug': typeof SevaSlugRoute
   '/utsav/$slug': typeof UtsavSlugRoute
+  '/api/razorpay/config': typeof ApiRazorpayConfigRoute
+  '/api/razorpay/create-order': typeof ApiRazorpayCreateOrderRoute
+  '/api/razorpay/verify': typeof ApiRazorpayVerifyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/appeal'
     | '/contact'
     | '/edarshan'
     | '/structure'
     | '/about/$slug'
+    | '/api/admin-state'
+    | '/api/health'
     | '/gallery/$slug'
     | '/legal/$slug'
+    | '/p/$slug'
     | '/seva/$slug'
     | '/utsav/$slug'
+    | '/api/razorpay/config'
+    | '/api/razorpay/create-order'
+    | '/api/razorpay/verify'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
     | '/appeal'
     | '/contact'
     | '/edarshan'
     | '/structure'
     | '/about/$slug'
+    | '/api/admin-state'
+    | '/api/health'
     | '/gallery/$slug'
     | '/legal/$slug'
+    | '/p/$slug'
     | '/seva/$slug'
     | '/utsav/$slug'
+    | '/api/razorpay/config'
+    | '/api/razorpay/create-order'
+    | '/api/razorpay/verify'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/appeal'
     | '/contact'
     | '/edarshan'
     | '/structure'
     | '/about/$slug'
+    | '/api/admin-state'
+    | '/api/health'
     | '/gallery/$slug'
     | '/legal/$slug'
+    | '/p/$slug'
     | '/seva/$slug'
     | '/utsav/$slug'
+    | '/api/razorpay/config'
+    | '/api/razorpay/create-order'
+    | '/api/razorpay/verify'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   AppealRoute: typeof AppealRoute
   ContactRoute: typeof ContactRoute
   EdarshanRoute: typeof EdarshanRoute
   StructureRoute: typeof StructureRoute
   AboutSlugRoute: typeof AboutSlugRoute
+  ApiAdminStateRoute: typeof ApiAdminStateRoute
+  ApiHealthRoute: typeof ApiHealthRoute
   GallerySlugRoute: typeof GallerySlugRoute
   LegalSlugRoute: typeof LegalSlugRoute
+  PSlugRoute: typeof PSlugRoute
   SevaSlugRoute: typeof SevaSlugRoute
   UtsavSlugRoute: typeof UtsavSlugRoute
+  ApiRazorpayConfigRoute: typeof ApiRazorpayConfigRoute
+  ApiRazorpayCreateOrderRoute: typeof ApiRazorpayCreateOrderRoute
+  ApiRazorpayVerifyRoute: typeof ApiRazorpayVerifyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -167,6 +258,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/appeal': {
@@ -204,6 +302,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin-state': {
+      id: '/api/admin-state'
+      path: '/api/admin-state'
+      fullPath: '/api/admin-state'
+      preLoaderRoute: typeof ApiAdminStateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gallery/$slug': {
       id: '/gallery/$slug'
       path: '/gallery/$slug'
@@ -216,6 +328,13 @@ declare module '@tanstack/react-router' {
       path: '/legal/$slug'
       fullPath: '/legal/$slug'
       preLoaderRoute: typeof LegalSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$slug': {
+      id: '/p/$slug'
+      path: '/p/$slug'
+      fullPath: '/p/$slug'
+      preLoaderRoute: typeof PSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/seva/$slug': {
@@ -232,20 +351,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UtsavSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/razorpay/config': {
+      id: '/api/razorpay/config'
+      path: '/api/razorpay/config'
+      fullPath: '/api/razorpay/config'
+      preLoaderRoute: typeof ApiRazorpayConfigRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/razorpay/create-order': {
+      id: '/api/razorpay/create-order'
+      path: '/api/razorpay/create-order'
+      fullPath: '/api/razorpay/create-order'
+      preLoaderRoute: typeof ApiRazorpayCreateOrderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/razorpay/verify': {
+      id: '/api/razorpay/verify'
+      path: '/api/razorpay/verify'
+      fullPath: '/api/razorpay/verify'
+      preLoaderRoute: typeof ApiRazorpayVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   AppealRoute: AppealRoute,
   ContactRoute: ContactRoute,
   EdarshanRoute: EdarshanRoute,
   StructureRoute: StructureRoute,
   AboutSlugRoute: AboutSlugRoute,
+  ApiAdminStateRoute: ApiAdminStateRoute,
+  ApiHealthRoute: ApiHealthRoute,
   GallerySlugRoute: GallerySlugRoute,
   LegalSlugRoute: LegalSlugRoute,
+  PSlugRoute: PSlugRoute,
   SevaSlugRoute: SevaSlugRoute,
   UtsavSlugRoute: UtsavSlugRoute,
+  ApiRazorpayConfigRoute: ApiRazorpayConfigRoute,
+  ApiRazorpayCreateOrderRoute: ApiRazorpayCreateOrderRoute,
+  ApiRazorpayVerifyRoute: ApiRazorpayVerifyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

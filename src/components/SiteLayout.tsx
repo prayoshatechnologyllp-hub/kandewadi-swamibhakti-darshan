@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { sections, type SectionKey } from "@/lib/site";
+import { useAdminStore } from "@/lib/adminStore";
 import swamiLogo from "@/assets/swami-portrait-cutout.png";
 
 const prefix: Record<SectionKey, string> = { about: "/about", seva: "/seva", utsav: "/utsav", gallery: "/gallery", legal: "/legal" };
@@ -23,25 +24,31 @@ function Dropdown({ k }: { k: Exclude<SectionKey, "legal"> }) {
 
 export function SiteLayout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const { state: adminState } = useAdminStore();
+  const navPages = adminState.customPages.filter((p) => p.status === "Published" && p.showInNav);
+  const { settings } = adminState;
+  const activeLogo = settings.logoUrl || swamiLogo;
   return (
     <div className="min-h-screen bg-background">
-      <div className="bg-maroon py-1.5 text-center text-xs tracking-widest text-gold-foreground">॥ श्री स्वामी समर्थ ॥ &nbsp; Bhiu Nakos, Mi Tujhya Pathishi Aahe</div>
+      <div className="bg-maroon py-1.5 text-center text-xs tracking-widest text-gold-foreground">
+        {settings.topBannerText}
+      </div>
       <header className="border-b-4 border-gold bg-card">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
           <Link to="/" className="flex items-center gap-3.5 group">
-            <div className="relative flex h-14 w-14 sm:h-16 sm:w-16 flex-shrink-0 items-center justify-center rounded-full border-2 border-gold bg-gradient-to-b from-amber-50 via-orange-50 to-amber-100 p-1 shadow-temple transition duration-300 group-hover:scale-105 group-hover:border-gold-light">
+            <div className="relative flex h-14 w-14 sm:h-16 sm:w-16 flex-shrink-0 items-center justify-center rounded-full border-2 border-gold bg-gradient-to-b from-amber-50 via-orange-50 to-amber-100 p-1 shadow-temple transition duration-300 group-hover:scale-105 group-hover:border-gold-light overflow-hidden">
               <img
-                src={swamiLogo}
-                alt="Shree Swami Samarth Maharaj"
+                src={activeLogo}
+                alt={settings.siteName}
                 className="h-full w-full object-contain filter drop-shadow-sm"
               />
             </div>
             <div>
               <span className="block font-display text-lg font-bold text-maroon sm:text-2xl leading-tight transition duration-200 group-hover:text-primary">
-                Shree Swami Samarth Maharaj Math
+                {settings.siteName}
               </span>
               <span className="block text-xs sm:text-sm text-muted-foreground">
-                Kandewadi, Girgaum, Mumbai • <span className="text-gold font-medium">Estd. 1898</span>
+                {settings.siteTagline}
               </span>
             </div>
           </Link>
@@ -65,6 +72,24 @@ export function SiteLayout({ children }: { children: ReactNode }) {
               </span>
             </li>
             <Dropdown k="gallery" />
+            {navPages.length > 0 && (
+              <li className="group relative">
+                <span className="nav-link cursor-default">More ▾</span>
+                <ul className="invisible absolute left-0 top-full z-50 min-w-60 rounded-b-md border-t-2 border-gold bg-card py-2 opacity-0 shadow-temple transition group-hover:visible group-hover:opacity-100">
+                  {navPages.map((pg) => (
+                    <li key={pg.id}>
+                      <Link
+                        to="/p/$slug"
+                        params={{ slug: pg.slug }}
+                        className="block px-4 py-2 text-sm text-card-foreground hover:bg-secondary hover:text-primary"
+                      >
+                        {pg.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            )}
             <li><Link to="/contact" className="nav-link">Contact Us</Link></li>
           </ul>
         </nav>
@@ -74,16 +99,17 @@ export function SiteLayout({ children }: { children: ReactNode }) {
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 md:grid-cols-3">
           <div>
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full border border-gold/60 bg-cream/10 p-1">
-                <img src={swamiLogo} alt="Shree Swami Samarth Math" className="h-full w-full object-contain" />
+              <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full border border-gold/60 bg-cream/10 p-1 overflow-hidden">
+                <img src={activeLogo} alt={settings.siteName} className="h-full w-full object-contain" />
               </div>
-              <h3 className="font-display text-xl text-gold">Shree Swami Samarth Math</h3>
+              <h3 className="font-display text-xl text-gold">{settings.siteName}</h3>
             </div>
             <p className="mt-3 text-sm opacity-80">
-              22, First Akkalkot Lane, Khadilkar Marg, Kandewadi,<br />
-              Girgaon, Mumbai – 400004, Maharashtra, India.<br />
-              Phone: +91 8655654886 / 8655654887<br />
-              Email: info@swamimathgirgaon.com
+              {settings.address}
+              <br />
+              Phone: {settings.officePhone}
+              <br />
+              Email: {settings.officeEmail}
             </p>
           </div>
           <div>
@@ -97,13 +123,21 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           </div>
           <div>
             <h3 className="font-display text-xl text-gold">Darshan Timings</h3>
-            <p className="mt-3 text-sm opacity-80">Morning: 6:00 AM – 12:30 PM<br />Evening: 4:00 PM – 9:30 PM<br />Aarti: 7:00 AM & 7:30 PM</p>
+            <p className="mt-3 text-sm opacity-80">
+              Morning: {settings.morningDarshan}
+              <br />
+              Evening: {settings.eveningDarshan}
+              <br />
+              Aarti: {settings.aartiTimings}
+            </p>
           </div>
         </div>
         <div className="border-t border-gold/30 py-4 text-center text-xs opacity-80">
           {Object.entries(sections.legal.pages).map(([slug, pg], i) => (
             <span key={slug}>{i > 0 && " | "}<a href={`/legal/${slug}`} className="hover:text-gold">{pg.title}</a></span>
           ))}
+          {" | "}
+          <Link to="/admin" className="hover:text-gold">Admin</Link>
           <div className="mt-2">© {new Date().getFullYear()} Shree Swami Samarth Maharaj Math, Kandewadi. All rights reserved.</div>
         </div>
       </footer>

@@ -44,6 +44,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { useState, useEffect } from "react";
+import { DonationCheckoutForm } from "@/components/DonationCheckoutForm";
+import { parseVideoSource, useAdminStore } from "@/lib/adminStore";
 import { Link } from "@tanstack/react-router";
 
 const annualFestivals = [
@@ -77,6 +79,7 @@ const monthNames = [
 const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function UtsavInteractiveCalendar() {
+  const { state: adminState } = useAdminStore();
   const [currentYear, setCurrentYear] = useState(2026);
   const [currentMonth, setCurrentMonth] = useState(3); // Default to April (Month of Prakat Din)
   const [selectedDateKey, setSelectedDateKey] = useState("2026-04-14");
@@ -120,7 +123,19 @@ function UtsavInteractiveCalendar() {
   const getEventsForDay = (y: number, m: number, d: number) => {
     const key = `${y}-${pad(m + 1)}-${pad(d)}`;
     const dayOfWeek = new Date(y, m, d).getDay();
-    const matches = annualFestivals.filter((f) => f.date === key);
+    const adminEvents = (adminState.utsavs || []).map((u) => ({
+      date: u.date,
+      name: u.name,
+      tithi: u.tithi,
+      timing: u.timing,
+      type: u.type,
+      desc: `${u.type} Utsav scheduled by Temple Trust (${u.timing}).`,
+    }));
+    const combined = [
+      ...adminEvents,
+      ...annualFestivals.filter((f) => !adminEvents.some((a) => a.date === f.date && a.name === f.name)),
+    ];
+    const matches = combined.filter((f) => f.date === key);
     const list = [...matches];
 
     // Every Thursday has Palkhi Sohala
@@ -498,6 +513,7 @@ function UtsavInteractiveCalendar() {
 }
 
 export function SectionExtra({ section, slug }: { section: string; slug: string }) {
+  const { updateState } = useAdminStore();
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [selectedTier, setSelectedTier] = useState<number | null>(1100);
 
@@ -937,130 +953,49 @@ export function SectionExtra({ section, slug }: { section: string; slug: string 
     }
 
     if (slug === "donation" || slug === "annadan" || slug === "goshala" || slug === "jeernodhar") {
-      const tierMap: Record<string, { amount: number; label: string }[]> = {
-        donation: [
-          { amount: 501, label: "Daily Aarti & Flowers" },
-          { amount: 1100, label: "One Day Annadan Seva" },
-          { amount: 2500, label: "Special Mahapooja & Prasad" },
-          { amount: 5000, label: "Temple Renovation Fund" },
-          { amount: 11000, label: "Permanent Seva Patron" },
-        ],
-        annadan: [
-          { amount: 501, label: "10 Pilgrims Mahaprasad" },
-          { amount: 1100, label: "One Session Annadan Seva" },
-          { amount: 2500, label: "Full Day Temple Mahaprasad" },
-          { amount: 5000, label: "Festival Feast Sponsorship" },
-          { amount: 11000, label: "Annual Memorial Annadan" },
-        ],
-        goshala: [
-          { amount: 351, label: "One Day Green Grass (Chara)" },
-          { amount: 1001, label: "Monthly Cow Fodder Seva" },
-          { amount: 2500, label: "Gau Pooja & Medical Care" },
-          { amount: 5000, label: "Goshala Shelter Maintenance" },
-          { amount: 11000, label: "Annual Cow Adoption Seva" },
-        ],
-        jeernodhar: [
-          { amount: 1001, label: "Marble Tile Renovation" },
-          { amount: 2500, label: "Brass Sanctum Gate Polish" },
-          { amount: 5000, label: "Sanctum Pillar Restoration" },
-          { amount: 11000, label: "Gold Leafing & Carving" },
-          { amount: 25000, label: "Heritage Vastu Patron" },
-        ],
-      };
-      const tiers = (tierMap as Record<string, { amount: number; label: string }[]>)[slug] || tierMap["donation"];
-      return (
-        <div className="mx-auto max-w-4xl px-4 pb-12">
-          {/* Tiers */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-            {tiers.map((t) => (
-              <button
-                key={t.amount}
-                type="button"
-                onClick={() => setSelectedTier(t.amount)}
-                className={`rounded-md border p-3 text-center transition ${selectedTier === t.amount ? "border-gold bg-primary text-primary-foreground shadow-md" : "border-border bg-card text-card-foreground hover:bg-secondary"}`}
-              >
-                <div className="font-display text-lg font-bold">₹{t.amount.toLocaleString()}</div>
-                <div className="mt-1 text-[11px] leading-tight opacity-90">{t.label}</div>
-              </button>
-            ))}
-          </div>
-
-          <form
-            onSubmit={(e) => { e.preventDefault(); setFormSubmitted(true); }}
-            className="mt-8 grid gap-4 rounded-md border-t-4 border-gold bg-card p-6 shadow-temple md:grid-cols-2"
-          >
-            <label className="text-sm text-maroon">
-              Full Name *
-              <input required defaultValue="Shree Devotee" className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" />
-            </label>
-            <label className="text-sm text-maroon">
-              Mobile Number *
-              <input required defaultValue="+91 98765 43210" className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" />
-            </label>
-            <label className="text-sm text-maroon">
-              Email Address
-              <input type="email" defaultValue="devotee@example.com" className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" />
-            </label>
-            <label className="text-sm text-maroon">
-              Contribution Amount (₹) *
-              <input
-                required
-                type="number"
-                value={selectedTier || ""}
-                onChange={(e) => setSelectedTier(Number(e.target.value))}
-                className="mt-1 w-full rounded border border-input bg-background px-3 py-2 font-bold text-primary"
-              />
-            </label>
-            <label className="text-sm text-maroon md:col-span-2">
-              PAN Number (for 80G Tax Exemption Receipt)
-              <input placeholder="ABCDE1234F" className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground uppercase" />
-            </label>
-            <div className="md:col-span-2 flex items-center gap-2 text-xs text-muted-foreground">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              <span>All donations are eligible for tax deduction under Section 80G of the Income Tax Act.</span>
-            </div>
-            <button type="submit" className="btn-saffron md:col-span-2 mt-2">
-              Proceed to Offer Donation (₹{selectedTier || 0})
-            </button>
-          </form>
-
-          {formSubmitted && (
-            <div className="mt-4 rounded-md bg-emerald-50 p-4 text-center text-sm font-semibold text-emerald-800 border border-emerald-200">
-              ✓ Thank you for offering your generous donation! May Shree Swami Samarth bless you and your family.
-            </div>
-          )}
-
-          {/* Bank details */}
-          <div className="mt-8 rounded-md bg-secondary/70 p-6 border border-border">
-            <h4 className="font-display text-lg text-maroon flex items-center gap-2">
-              <CreditCard className="h-5 w-5 text-primary" />
-              Direct Bank Transfer / NEFT / RTGS Details
-            </h4>
-            <div className="mt-3 grid gap-3 text-xs sm:grid-cols-2 text-foreground/85">
-              <p><strong>Account Name:</strong> Shree Swami Samarth Maharaj Math Trust</p>
-              <p><strong>Bank:</strong> State Bank of India, Girgaum Branch</p>
-              <p><strong>Account Number:</strong> 000000123456789</p>
-              <p><strong>IFSC Code:</strong> SBIN0000123</p>
-              <p><strong>UPI ID:</strong> swamibhakti@upi</p>
-            </div>
-          </div>
-        </div>
-      );
+      return <DonationCheckoutForm slug={slug} />;
     }
 
     if (slug === "registration") {
       return (
         <form
-          onSubmit={(e) => { e.preventDefault(); setFormSubmitted(true); }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            const name = String(fd.get("name") || "").trim();
+            const phone = String(fd.get("phone") || "").trim();
+            const gotra = String(fd.get("gotra") || "Kashyap").trim();
+            const addr = String(fd.get("address") || "Mumbai").trim();
+            if (name) {
+              updateState((prev) => ({
+                ...prev,
+                devotees: [
+                  {
+                    id: `DEV-${105 + prev.devotees.length}`,
+                    name,
+                    phone: phone || "+91 98000 00000",
+                    city: addr.split(",")[0] || "Mumbai",
+                    gotra: gotra || "Kashyap",
+                    kuldaivat: "Shree Swami Samarth",
+                    totalSevas: 1,
+                    joined: new Date().toISOString().slice(0, 10),
+                  },
+                  ...prev.devotees,
+                ],
+              }));
+            }
+            setFormSubmitted(true);
+            e.currentTarget.reset();
+          }}
           className="mx-auto max-w-2xl grid gap-4 rounded-md border-t-4 border-gold bg-card p-6 shadow-temple md:grid-cols-2"
         >
-          <label className="text-sm text-maroon">Full Name *<input required className="mt-1 w-full rounded border border-input bg-background px-3 py-2" /></label>
-          <label className="text-sm text-maroon">Mobile Number *<input required className="mt-1 w-full rounded border border-input bg-background px-3 py-2" /></label>
-          <label className="text-sm text-maroon">Email Address<input type="email" className="mt-1 w-full rounded border border-input bg-background px-3 py-2" /></label>
-          <label className="text-sm text-maroon">Gotra<input placeholder="e.g. Kashyap, Bharadwaj" className="mt-1 w-full rounded border border-input bg-background px-3 py-2" /></label>
-          <label className="text-sm text-maroon">Date of Birth<input type="date" className="mt-1 w-full rounded border border-input bg-background px-3 py-2" /></label>
-          <label className="text-sm text-maroon">Nakshatra / Rashi<input placeholder="Optional" className="mt-1 w-full rounded border border-input bg-background px-3 py-2" /></label>
-          <label className="text-sm text-maroon md:col-span-2">Residential Address (for Prasad delivery)<textarea rows={2} className="mt-1 w-full rounded border border-input bg-background px-3 py-2" /></label>
+          <label className="text-sm text-maroon">Full Name *<input name="name" required className="mt-1 w-full rounded border border-input bg-background px-3 py-2" /></label>
+          <label className="text-sm text-maroon">Mobile Number *<input name="phone" required className="mt-1 w-full rounded border border-input bg-background px-3 py-2" /></label>
+          <label className="text-sm text-maroon">Email Address<input name="email" type="email" className="mt-1 w-full rounded border border-input bg-background px-3 py-2" /></label>
+          <label className="text-sm text-maroon">Gotra<input name="gotra" placeholder="e.g. Kashyap, Bharadwaj" className="mt-1 w-full rounded border border-input bg-background px-3 py-2" /></label>
+          <label className="text-sm text-maroon">Date of Birth<input name="dob" type="date" className="mt-1 w-full rounded border border-input bg-background px-3 py-2" /></label>
+          <label className="text-sm text-maroon">Nakshatra / Rashi<input name="nakshatra" placeholder="Optional" className="mt-1 w-full rounded border border-input bg-background px-3 py-2" /></label>
+          <label className="text-sm text-maroon md:col-span-2">Residential Address (for Prasad delivery)<textarea name="address" rows={2} className="mt-1 w-full rounded border border-input bg-background px-3 py-2" /></label>
           <button type="submit" className="btn-saffron md:col-span-2">Register as Devotee</button>
           {formSubmitted && (
             <div className="md:col-span-2 mt-2 rounded bg-emerald-50 p-3 text-center text-sm font-semibold text-emerald-800 border border-emerald-200">
@@ -1083,24 +1018,48 @@ export function SectionExtra({ section, slug }: { section: string; slug: string 
           </div>
 
           <form
-            onSubmit={(e) => { e.preventDefault(); setFormSubmitted(true); }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget);
+              const sevaRaw = String(fd.get("sevaType") || "Panchamrut Abhishek Seva — ₹501");
+              const amount = sevaRaw.includes("2,100") ? 2100 : sevaRaw.includes("1,100") ? 1100 : 501;
+              updateState((prev) => ({
+                ...prev,
+                bookings: [
+                  {
+                    id: `SEV-${2042 + prev.bookings.length}`,
+                    devotee: String(fd.get("devotee") || "Shree Devotee").trim(),
+                    phone: String(fd.get("phone") || "+91 98000 00000").trim(),
+                    gotra: String(fd.get("gotra") || "Kashyap").trim(),
+                    sevaType: sevaRaw.split("—")[0]?.trim() || "Panchamrut Abhishek",
+                    date: String(fd.get("date") || new Date().toISOString().slice(0, 10)),
+                    slot: "7:00 AM",
+                    amount,
+                    status: "Pending",
+                  },
+                  ...prev.bookings,
+                ],
+              }));
+              setFormSubmitted(true);
+              e.currentTarget.reset();
+            }}
             className="md:col-span-7 grid gap-4 rounded-md border-t-4 border-gold bg-card p-6 shadow-temple md:grid-cols-2"
           >
             <label className="text-sm text-maroon md:col-span-2">
               Select Abhishek Type *
-              <select className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground">
+              <select name="sevaType" className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground">
                 <option>Panchamrut Abhishek Seva — ₹501</option>
                 <option>Rudra Abhishek with Bilvapatra — ₹1,100</option>
                 <option>Maha Abhishek on Thursday / Prakat Din — ₹2,100</option>
               </select>
             </label>
-            <label className="text-sm text-maroon">Yajaman / Devotee Name *<input required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
-            <label className="text-sm text-maroon">Contact Number *<input required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
-            <label className="text-sm text-maroon">Family Gotra *<input required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
-            <label className="text-sm text-maroon">Preferred Date *<input type="date" required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
+            <label className="text-sm text-maroon">Yajaman / Devotee Name *<input name="devotee" required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
+            <label className="text-sm text-maroon">Contact Number *<input name="phone" required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
+            <label className="text-sm text-maroon">Family Gotra *<input name="gotra" required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
+            <label className="text-sm text-maroon">Preferred Date *<input name="date" type="date" required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
             <label className="text-sm text-maroon md:col-span-2">
               Sankalpa Purpose
-              <input placeholder="e.g. Health, Peace, Birthday, Spiritual progress" className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" />
+              <input name="sankalpa" placeholder="e.g. Health, Peace, Birthday, Spiritual progress" className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" />
             </label>
             <button type="submit" className="btn-saffron md:col-span-2">Book Abhishek Seva</button>
             {formSubmitted && (
@@ -1125,14 +1084,36 @@ export function SectionExtra({ section, slug }: { section: string; slug: string 
           </div>
 
           <form
-            onSubmit={(e) => { e.preventDefault(); setFormSubmitted(true); }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget);
+              updateState((prev) => ({
+                ...prev,
+                bookings: [
+                  {
+                    id: `SEV-${2042 + prev.bookings.length}`,
+                    devotee: String(fd.get("devotee") || "Shree Devotee").trim(),
+                    phone: String(fd.get("phone") || "+91 98000 00000").trim(),
+                    gotra: String(fd.get("gotra") || "Kashyap").trim(),
+                    sevaType: "Laghurudra Anushthan",
+                    date: String(fd.get("date") || new Date().toISOString().slice(0, 10)),
+                    slot: "8:30 AM",
+                    amount: 5100,
+                    status: "Pending",
+                  },
+                  ...prev.bookings,
+                ],
+              }));
+              setFormSubmitted(true);
+              e.currentTarget.reset();
+            }}
             className="md:col-span-7 grid gap-4 rounded-md border-t-4 border-gold bg-card p-6 shadow-temple md:grid-cols-2"
           >
-            <label className="text-sm text-maroon">Yajaman Name *<input required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
-            <label className="text-sm text-maroon">Mobile Number *<input required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
-            <label className="text-sm text-maroon">Gotra & Kuldaivat *<input required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
-            <label className="text-sm text-maroon">Desired Date *<input type="date" required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
-            <label className="text-sm text-maroon md:col-span-2">Special Sankalpa Request<textarea rows={2} className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
+            <label className="text-sm text-maroon">Yajaman Name *<input name="devotee" required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
+            <label className="text-sm text-maroon">Mobile Number *<input name="phone" required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
+            <label className="text-sm text-maroon">Gotra & Kuldaivat *<input name="gotra" required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
+            <label className="text-sm text-maroon">Desired Date *<input name="date" type="date" required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
+            <label className="text-sm text-maroon md:col-span-2">Special Sankalpa Request<textarea name="sankalpa" rows={2} className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>
             <button type="submit" className="btn-saffron md:col-span-2">Submit Laghurudra Request</button>
             {formSubmitted && (
               <div className="md:col-span-2 mt-2 rounded bg-emerald-50 p-3 text-center text-sm font-semibold text-emerald-800 border border-emerald-200">
@@ -1397,7 +1378,10 @@ interface UtsavPhotoAlbum {
 }
 
 function PhotosGallery() {
-  const albums: UtsavPhotoAlbum[] = [
+  const { state: adminState } = useAdminStore();
+  const uploadedPhotos = (adminState.mediaItems || []).filter((m) => m.kind === "image");
+
+  const baseAlbums: UtsavPhotoAlbum[] = [
     {
       id: "prakat-din",
       name: "Shree Swami Samarth Prakat Din Mahotsav",
@@ -1449,13 +1433,84 @@ function PhotosGallery() {
     },
   ];
 
+  const adminPhotoAlbums: UtsavPhotoAlbum[] = uploadedPhotos.map((m) => {
+    const imgs = m.urls && m.urls.length > 0 ? m.urls : [m.url];
+    return {
+      id: `admin-album-${m.id}`,
+      name: m.title,
+      subtitle: `${m.category} • ${m.createdAt}`,
+      coverImg: imgs[0] || m.url,
+      photos: imgs.map((imgSrc, idx) => ({
+        img: imgSrc,
+        title: imgs.length > 1 ? `${m.title} — Photo ${idx + 1}` : m.title,
+        res: m.category,
+        desc: `Published on ${m.createdAt}`,
+        downloadName: `${m.title.replace(/[^a-z0-9]+/gi, "-")}-${idx + 1}.jpg`,
+      })),
+    };
+  });
+
+  const albums: UtsavPhotoAlbum[] = [...adminPhotoAlbums, ...baseAlbums];
+
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const activeAlbum = albums.find((a) => a.id === selectedAlbumId);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16">
+    <div className="mx-auto max-w-6xl px-4 pb-16 space-y-10">
+      {uploadedVideos.length > 0 && !activeAlbum && (
+        <div>
+          <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
+            <div>
+              <h3 className="font-display text-lg sm:text-xl font-bold text-maroon">
+                Latest Temple Videos
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Published directly from Temple Admin Media Manager
+              </p>
+            </div>
+            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+              {uploadedVideos.length} Videos
+            </span>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {uploadedVideos.flatMap((vid) => {
+              const videoList = vid.urls && vid.urls.length > 0 ? vid.urls : [vid.url];
+              return videoList.map((vUrl, idx) => {
+                const parsed = parseVideoSource(vUrl);
+                return (
+                  <div
+                    key={`${vid.id}-${idx}`}
+                    className="overflow-hidden rounded-md border-t-4 border-gold bg-card shadow-temple"
+                  >
+                    <div className="aspect-video bg-black">
+                      {parsed.kind === "youtube" ? (
+                        <iframe
+                          src={parsed.src}
+                          title={`${vid.title} ${videoList.length > 1 ? `#${idx + 1}` : ""}`}
+                          className="h-full w-full border-0"
+                          allowFullScreen
+                        />
+                      ) : (
+                        <video src={parsed.src} controls className="h-full w-full object-cover" />
+                      )}
+                    </div>
+                    <div className="p-3">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                        {vid.category}
+                      </span>
+                      <h4 className="font-display text-sm font-bold text-maroon mt-0.5">
+                        {vid.title} {videoList.length > 1 ? `— Part ${idx + 1}` : ""}
+                      </h4>
+                    </div>
+                  </div>
+                );
+              });
+            })}
+          </div>
+        </div>
+      )}
       {!activeAlbum ? (
         /* Level 1: 4 Utsav Cards [Utsav Name (Label)] [One Photo] */
         <div>
@@ -1607,6 +1662,9 @@ interface UtsavVideoAlbum {
 }
 
 function UtsavVideosGallery() {
+  const { state: adminState } = useAdminStore();
+  const uploadedVideos = (adminState.mediaItems || []).filter((m) => m.kind === "video");
+
   const videoAlbums: UtsavVideoAlbum[] = [
     {
       id: "thursday-palkhi",
@@ -1730,6 +1788,25 @@ function UtsavVideosGallery() {
     },
   ];
 
+  const adminPhotoAlbums: UtsavPhotoAlbum[] = uploadedPhotos.map((m) => {
+    const imgs = m.urls && m.urls.length > 0 ? m.urls : [m.url];
+    return {
+      id: `admin-album-${m.id}`,
+      name: m.title,
+      subtitle: `${m.category} • ${m.createdAt}`,
+      coverImg: imgs[0] || m.url,
+      photos: imgs.map((imgSrc, idx) => ({
+        img: imgSrc,
+        title: imgs.length > 1 ? `${m.title} — Photo ${idx + 1}` : m.title,
+        res: m.category,
+        desc: `Published on ${m.createdAt}`,
+        downloadName: `${m.title.replace(/[^a-z0-9]+/gi, "-")}-${idx + 1}.jpg`,
+      })),
+    };
+  });
+
+  const albums: UtsavPhotoAlbum[] = [...adminPhotoAlbums, ...baseAlbums];
+
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
   const [activeYoutubeVideo, setActiveYoutubeVideo] = useState<{
     title: string;
@@ -1740,7 +1817,59 @@ function UtsavVideosGallery() {
   const activeAlbum = videoAlbums.find((a) => a.id === selectedAlbumId);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16">
+    <div className="mx-auto max-w-6xl px-4 pb-16 space-y-10">
+      {uploadedVideos.length > 0 && !activeAlbum && (
+        <div>
+          <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
+            <div>
+              <h3 className="font-display text-lg sm:text-xl font-bold text-maroon">
+                Latest Temple Videos
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Published directly from Temple Admin Media Manager
+              </p>
+            </div>
+            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+              {uploadedVideos.length} Videos
+            </span>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {uploadedVideos.flatMap((vid) => {
+              const videoList = vid.urls && vid.urls.length > 0 ? vid.urls : [vid.url];
+              return videoList.map((vUrl, idx) => {
+                const parsed = parseVideoSource(vUrl);
+                return (
+                  <div
+                    key={`${vid.id}-${idx}`}
+                    className="overflow-hidden rounded-md border-t-4 border-gold bg-card shadow-temple"
+                  >
+                    <div className="aspect-video bg-black">
+                      {parsed.kind === "youtube" ? (
+                        <iframe
+                          src={parsed.src}
+                          title={`${vid.title} ${videoList.length > 1 ? `#${idx + 1}` : ""}`}
+                          className="h-full w-full border-0"
+                          allowFullScreen
+                        />
+                      ) : (
+                        <video src={parsed.src} controls className="h-full w-full object-cover" />
+                      )}
+                    </div>
+                    <div className="p-3">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                        {vid.category}
+                      </span>
+                      <h4 className="font-display text-sm font-bold text-maroon mt-0.5">
+                        {vid.title} {videoList.length > 1 ? `— Part ${idx + 1}` : ""}
+                      </h4>
+                    </div>
+                  </div>
+                );
+              });
+            })}
+          </div>
+        </div>
+      )}
       {!activeAlbum ? (
         /* Level 1: 4 Utsav Video Cards [Utsav Name (Label)] [One Video] */
         <div>
