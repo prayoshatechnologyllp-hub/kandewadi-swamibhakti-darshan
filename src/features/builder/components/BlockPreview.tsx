@@ -1,11 +1,12 @@
-import { MapPin } from "lucide-react";
-import { parseVideoSource, type PageBlock } from "@/lib/adminStore";
+import { Calendar, Clock, ExternalLink, Flame, MapPin } from "lucide-react";
+import { parseVideoSource, useAdminStore, type PageBlock } from "@/lib/adminStore";
 import { DEFAULT_GALLERY_IMAGES } from "@/features/builder/constants";
 
 /**
  * Renders any Elementor PageBlock consistently in both the Builder Canvas and /p/$slug.
  */
 export function BlockPreview({ blk }: { blk: PageBlock }) {
+  const { state } = useAdminStore();
   const alignCls =
     blk.align === "center"
       ? "text-center"
@@ -415,6 +416,175 @@ export function BlockPreview({ blk }: { blk: PageBlock }) {
         <div>
           <h4 className="font-display text-sm font-bold text-maroon">{blk.content}</h4>
           <p className="text-xs text-muted-foreground mt-0.5">{blk.secondary}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (blk.type === "utsav-list") {
+    const items = state.utsavs.slice(0, 6);
+    const isMaroon = blk.bg === "maroon";
+    return (
+      <div className={`space-y-4 ${wrapperCls}`}>
+        <div>
+          <h3 className={`font-display text-xl font-bold ${isMaroon ? "text-[#FAF5ED]" : textCls || "text-maroon"}`}>
+            {blk.content}
+          </h3>
+          {blk.secondary && (
+            <p className={`text-xs mt-1 ${isMaroon ? "text-[#DEC2AE]" : "text-muted-foreground"}`}>
+              {blk.secondary}
+            </p>
+          )}
+        </div>
+        {items.length === 0 ? (
+          <p className={`text-xs ${isMaroon ? "text-[#DEC2AE]" : "text-muted-foreground"}`}>
+            No upcoming utsavs in the database yet. Add events in Admin → Utsav Calendar.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((u) => (
+              <a
+                key={u.id}
+                href="/utsav/calendar"
+                className={
+                  isMaroon
+                    ? "rounded-lg border border-[#8E322D] bg-[#581714]/70 p-3.5 text-[#FAF5ED] hover:border-[#E6B15C] transition"
+                    : "rounded-lg border border-gold/40 bg-card p-3.5 shadow-2xs hover:border-gold transition"
+                }
+              >
+                <div className="flex items-center justify-between text-[11px] font-semibold">
+                  <span className={isMaroon ? "text-[#E6B15C]" : "text-primary"}>{u.date}</span>
+                  <span className="opacity-80">{u.type}</span>
+                </div>
+                <h4 className={`mt-1 font-display text-sm font-bold ${isMaroon ? "text-white" : "text-maroon"}`}>
+                  {u.name}
+                </h4>
+                <p className={`mt-1 text-xs ${isMaroon ? "text-[#DEC2AE]" : "text-muted-foreground"}`}>
+                  {u.tithi} • {u.timing}
+                </p>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (blk.type === "gallery-feed") {
+    const imgs = (state.mediaItems || []).filter((m) => m.kind === "image").slice(0, 6);
+    return (
+      <div className={`space-y-4 ${wrapperCls}`}>
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h3 className={`font-display text-xl font-bold ${textCls || "text-maroon"}`}>{blk.content}</h3>
+            {blk.secondary && <p className="text-xs text-muted-foreground mt-0.5">{blk.secondary}</p>}
+          </div>
+          <a href="/gallery/utsav-photos" className="text-xs font-bold text-primary hover:underline">
+            View Gallery →
+          </a>
+        </div>
+        {imgs.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            No photos uploaded in Admin → Gallery & Media yet.
+          </p>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {imgs.map((m) => (
+              <a
+                key={m.id}
+                href="/gallery/utsav-photos"
+                className="overflow-hidden rounded-lg border-t-4 border-gold bg-card shadow-temple hover:-translate-y-0.5 transition"
+              >
+                <img src={m.urls?.[0] || m.url} alt={m.title} className="aspect-[4/3] w-full object-cover" />
+                <div className="p-3">
+                  <span className="text-[10px] font-bold uppercase text-primary">{m.category}</span>
+                  <h4 className="font-display text-sm font-bold text-maroon truncate">{m.title}</h4>
+                </div>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (blk.type === "pages-feed") {
+    const posts = state.customPages
+      .filter((p) => !p.isSystemPage && p.status === "Published")
+      .slice(0, 6);
+    return (
+      <div className={`space-y-4 ${wrapperCls}`}>
+        <div>
+          <h3 className={`font-display text-xl font-bold ${textCls || "text-maroon"}`}>{blk.content}</h3>
+          {blk.secondary && <p className="text-xs text-muted-foreground mt-0.5">{blk.secondary}</p>}
+        </div>
+        {posts.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            No custom Blog or Announcement pages published yet. Create one via "+ New Page".
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {posts.map((pg) => (
+              <a
+                key={pg.id}
+                href={`/p/${pg.slug}`}
+                className="rounded-lg border border-gold/40 bg-card p-4 shadow-2xs hover:border-gold transition flex flex-col justify-between"
+              >
+                <div>
+                  <h4 className="font-display text-sm font-bold text-maroon">{pg.title}</h4>
+                  <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{pg.subtitle}</p>
+                </div>
+                <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-primary">
+                  Read More <ExternalLink className="h-3 w-3" />
+                </span>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (blk.type === "seva-box") {
+    return (
+      <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 ${wrapperCls}`}>
+        <div className="space-y-1">
+          <h3 className={`font-display text-xl font-bold ${textCls || "text-maroon"}`}>{blk.content}</h3>
+          {blk.secondary && <p className="text-xs sm:text-sm opacity-90">{blk.secondary}</p>}
+        </div>
+        <a href={blk.ctaUrl || "/seva/donation"} className="btn-saffron text-xs sm:text-sm shrink-0">
+          {blk.ctaText || "Book Seva / Donate"}
+        </a>
+      </div>
+    );
+  }
+
+  if (blk.type === "aarti-schedule") {
+    return (
+      <div className={`space-y-4 ${wrapperCls}`}>
+        <div className="flex items-center gap-2">
+          <Flame className="h-4 w-4 text-primary" />
+          <h3 className={`font-display text-lg font-bold ${textCls || "text-maroon"}`}>{blk.content}</h3>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-lg border-t-4 border-gold bg-card p-3.5 shadow-2xs">
+            <span className="text-[10px] font-bold uppercase text-primary">Morning Darshan</span>
+            <p className="mt-1 font-display text-sm font-bold text-maroon flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-primary" /> {state.settings.morningDarshan}
+            </p>
+          </div>
+          <div className="rounded-lg border-t-4 border-gold bg-card p-3.5 shadow-2xs">
+            <span className="text-[10px] font-bold uppercase text-primary">Evening Darshan</span>
+            <p className="mt-1 font-display text-sm font-bold text-maroon flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-primary" /> {state.settings.eveningDarshan}
+            </p>
+          </div>
+          <div className="rounded-lg border-t-4 border-gold bg-card p-3.5 shadow-2xs">
+            <span className="text-[10px] font-bold uppercase text-primary">Daily Aarti Timings</span>
+            <p className="mt-1 font-display text-sm font-bold text-maroon flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5 text-primary" /> {state.settings.aartiTimings}
+            </p>
+          </div>
         </div>
       </div>
     );

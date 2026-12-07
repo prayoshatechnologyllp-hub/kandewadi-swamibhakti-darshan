@@ -228,7 +228,12 @@ export function BuilderSidebar({
                     {(selectedBlock.type === "hero" ||
                       selectedBlock.type === "map" ||
                       selectedBlock.type === "image-text" ||
-                      selectedBlock.type === "video-text") && (
+                      selectedBlock.type === "video-text" ||
+                      selectedBlock.type === "utsav-list" ||
+                      selectedBlock.type === "gallery-feed" ||
+                      selectedBlock.type === "pages-feed" ||
+                      selectedBlock.type === "seva-box" ||
+                      selectedBlock.type === "aarti-schedule") && (
                       <label className="block text-xs font-semibold text-maroon">
                         {selectedBlock.type === "map"
                           ? "Temple Address"
@@ -247,7 +252,8 @@ export function BuilderSidebar({
                     )}
 
                     {(selectedBlock.type === "image-text" ||
-                      selectedBlock.type === "video-text") && (
+                      selectedBlock.type === "video-text" ||
+                      selectedBlock.type === "seva-box") && (
                       <div className="space-y-3">
                         <div>
                           <span className="text-[11px] font-semibold text-maroon block mb-1">

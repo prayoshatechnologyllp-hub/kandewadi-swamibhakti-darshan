@@ -163,7 +163,12 @@ export interface PageBlock {
     | "map"
     | "cta"
     | "spacer"
-    | "divider";
+    | "divider"
+    | "utsav-list"
+    | "gallery-feed"
+    | "pages-feed"
+    | "seva-box"
+    | "aarti-schedule";
   content: string;
   secondary?: string;
   align?: "left" | "center" | "right";

@@ -17,6 +17,10 @@ import {
   Sparkles,
   ListCollapse,
   BarChart3,
+  Calendar,
+  Flame,
+  BookOpen,
+  HeartHandshake,
 } from "lucide-react";
 import heroTemple from "@/assets/hero-temple.jpg";
 import palkhiCeremony from "@/assets/palkhi-ceremony.jpg";
@@ -84,6 +88,16 @@ export const WIDGET_GROUPS: {
       { type: "callout", label: "Notice Box", desc: "Announcement", icon: Sparkles },
       { type: "accordion", label: "FAQ / Accordion", desc: "Collapsible list", icon: ListCollapse },
       { type: "stats", label: "Stats / Timings", desc: "3 highlight boxes", icon: BarChart3 },
+    ],
+  },
+  {
+    group: "Live Admin Widgets",
+    widgets: [
+      { type: "utsav-list", label: "Live Utsav List", desc: "Auto from Utsavs DB", icon: Calendar },
+      { type: "gallery-feed", label: "Glimpses Feed", desc: "Auto from Gallery DB", icon: Images },
+      { type: "pages-feed", label: "Blog / Pages Feed", desc: "Published custom pages", icon: BookOpen },
+      { type: "seva-box", label: "Online Seva Card", desc: "Book Seva / Donate CTA", icon: HeartHandshake },
+      { type: "aarti-schedule", label: "Live Aarti Timings", desc: "Auto from Settings DB", icon: Flame },
     ],
   },
 ];
@@ -238,8 +252,59 @@ export function createDefaultBlock(type: PageBlock["type"]): PageBlock {
         colLeftText: "Sacred Heritage Since 1898",
         colMidTitle: "500+ Meals",
         colMidText: "Daily Nitya Annadan",
-        colRightTitle: "Every Thursday",
-        colRightText: "Grand Palkhi Sohala 7:30 PM",
+        colRightTitle: "Daily 4 Aartis",
+        colRightText: "6:00 AM to 9:30 PM",
+      };
+    case "utsav-list":
+      return {
+        id,
+        type,
+        content: "Upcoming Sacred Celebrations",
+        secondary: "Live festival schedule synced from Admin → Utsav Calendar",
+        bg: "maroon",
+        padding: "lg",
+        radius: "xl",
+      };
+    case "gallery-feed":
+      return {
+        id,
+        type,
+        content: "Glimpses from the Math",
+        secondary: "Latest temple darshan & festival photos from Admin Gallery",
+        radius: "xl",
+      };
+    case "pages-feed":
+      return {
+        id,
+        type,
+        content: "Temple Blog & Announcements",
+        secondary: "Published articles and updates from Website Builder",
+        bg: "cream",
+        padding: "md",
+        radius: "xl",
+      };
+    case "seva-box":
+      return {
+        id,
+        type,
+        content: "Book Online Seva & Nitya Annadan",
+        secondary: "Sponsor Abhishek, Laghurudra, or daily Mahaprasad with instant 80G trust receipt.",
+        ctaText: "Book Seva / Donate Now",
+        ctaUrl: "/seva/donation",
+        bg: "amber",
+        padding: "lg",
+        radius: "xl",
+        shadow: true,
+      };
+    case "aarti-schedule":
+      return {
+        id,
+        type,
+        content: "Daily Darshan & Aarti Timings",
+        secondary: "Live sanctum timings synced from Admin → Timings & Settings",
+        bg: "cream",
+        padding: "md",
+        radius: "xl",
       };
     case "map":
       return {
