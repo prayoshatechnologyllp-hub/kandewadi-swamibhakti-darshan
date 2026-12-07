@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/SiteLayout";
+import { BlockPreview } from "@/features/builder/components/BlockPreview";
+import { useAdminStore } from "@/lib/adminStore";
 import heroAltar from "@/assets/altar-lotus-hall.jpg";
 import templeExterior from "@/assets/temple-exterior-facade.jpg";
 import aartiHall from "@/assets/prayer-hall-aarti.jpg";
@@ -110,11 +112,45 @@ const cards = [
 ];
 
 function Index() {
+  const { state } = useAdminStore();
   const [activeYoutubeVideo, setActiveYoutubeVideo] = useState<{
     t: string;
     d: string;
     youtubeId: string;
   } | null>(null);
+
+  const customHome = state.customPages.find(
+    (p) => (p.id === "site-home" || p.routePath === "/") && p.customized && p.status === "Published"
+  );
+
+  if (customHome && customHome.blocks.length > 0) {
+    return (
+      <SiteLayout>
+        <div className="mx-auto max-w-6xl xl:max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+          {customHome.blocks.map((blk) =>
+            blk.type === "cta" ? (
+              <div
+                key={blk.id}
+                className={`flex ${
+                  blk.align === "center"
+                    ? "justify-center"
+                    : blk.align === "right"
+                    ? "justify-end"
+                    : "justify-start"
+                }`}
+              >
+                <a href={blk.secondary || "/seva/donation"} className="btn-saffron text-sm">
+                  {blk.content}
+                </a>
+              </div>
+            ) : (
+              <BlockPreview key={blk.id} blk={blk} />
+            )
+          )}
+        </div>
+      </SiteLayout>
+    );
+  }
 
   return (
     <SiteLayout>

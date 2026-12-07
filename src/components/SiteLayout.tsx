@@ -160,7 +160,7 @@ export function PageBanner({ title, crumb }: { title: string; crumb?: string }) 
   );
 }
 
-const STANDALONE_BUILDER_ROUTES = new Set(["/", "/appeal", "/edarshan", "/contact", "/structure"]);
+const STANDALONE_BUILDER_ROUTES = new Set(["/appeal", "/edarshan", "/contact", "/structure"]);
 
 export function BuilderRouteBlocks({ routePath }: { routePath: string }) {
   const { state } = useAdminStore();
