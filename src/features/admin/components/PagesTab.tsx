@@ -28,6 +28,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { CustomPage } from "@/lib/adminStore";
+import { getPagePublicUrl } from "@/lib/sitePages";
 import { StatusBadge } from "@/features/admin/components/StatusBadge";
 
 interface PagesTabProps {
@@ -119,7 +120,7 @@ export function PagesTab({
               All Website Builder Pages
             </CardTitle>
             <CardDescription className="text-xs">
-              View, publish, preview, or edit every custom page created in the Website Builder
+              View, publish, preview, or edit every website page and custom page in the Website Builder
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -176,17 +177,23 @@ export function PagesTab({
                 {filteredPages.map((pg) => (
                   <TableRow key={pg.id}>
                     <TableCell>
-                      <p className="text-xs font-bold text-maroon">{pg.title}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-xs font-bold text-maroon">{pg.title}</p>
+                        {pg.isSystemPage && (
+                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                            Site Page
+                          </Badge>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell>
-                      <Link
-                        to="/p/$slug"
-                        params={{ slug: pg.slug }}
+                      <a
+                        href={getPagePublicUrl(pg)}
                         className="inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline"
                       >
-                        /p/{pg.slug}
+                        {getPagePublicUrl(pg)}
                         <ExternalLink className="h-3 w-3" />
-                      </Link>
+                      </a>
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="text-[10px]">
@@ -229,7 +236,7 @@ export function PagesTab({
                         >
                           <Pencil className="h-3 w-3 mr-1" /> Edit
                         </Button>
-                        <Link to="/p/$slug" params={{ slug: pg.slug }}>
+                        <a href={getPagePublicUrl(pg)}>
                           <Button
                             size="sm"
                             variant="outline"
@@ -242,8 +249,8 @@ export function PagesTab({
                               <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />
                             )}
                           </Button>
-                        </Link>
-                        {canDelete && (
+                        </a>
+                        {canDelete && !pg.isSystemPage && (
                           <Button
                             size="sm"
                             variant="ghost"

@@ -13,6 +13,7 @@ import {
   LayoutTemplate,
 } from "lucide-react";
 import type { CustomPage } from "@/lib/adminStore";
+import { getPagePublicUrl } from "@/lib/sitePages";
 import { Button } from "@/components/ui/button";
 
 interface BuilderTopBarProps {
@@ -169,13 +170,12 @@ export function BuilderTopBar({
       {/* Right: Publish & Live Link */}
       <div className="flex items-center gap-2">
         {draft?.status === "Published" && (
-          <Link
-            to="/p/$slug"
-            params={{ slug: draft.slug }}
+          <a
+            href={getPagePublicUrl(draft)}
             className="inline-flex items-center gap-1 rounded-md border border-gold/40 bg-black/20 px-2.5 h-8 text-xs font-semibold text-gold hover:bg-gold hover:text-maroon transition"
           >
             <ExternalLink className="h-3.5 w-3.5" /> View Live
-          </Link>
+          </a>
         )}
         <Button
           type="button"

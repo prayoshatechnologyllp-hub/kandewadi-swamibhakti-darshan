@@ -201,7 +201,12 @@ export function WebsiteBuilder({
   const handleSave = () => {
     if (!draft) return;
     const cleanSlug = slugify(draft.slug || draft.title) || `page-${draft.id.toLowerCase()}`;
-    const finalPage: CustomPage = { ...draft, slug: cleanSlug };
+    const finalPage: CustomPage = {
+      ...draft,
+      slug: cleanSlug,
+      customized: true,
+      updatedAt: new Date().toISOString().slice(0, 10),
+    };
     onSavePage(finalPage);
     setDraft(finalPage);
     setSavedToast(true);

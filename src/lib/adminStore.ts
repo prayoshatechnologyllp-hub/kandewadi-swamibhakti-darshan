@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { mergeBuiltinPages } from "@/lib/sitePages";
 
 export type AdminRole = string;
 
@@ -211,6 +212,9 @@ export interface CustomPage {
   id: string;
   title: string;
   slug: string;
+  routePath?: string;
+  isSystemPage?: boolean;
+  customized?: boolean;
   subtitle: string;
   status: "Published" | "Draft";
   showInNav: boolean;
@@ -272,7 +276,7 @@ export const defaultAdminState: AdminStoreState = {
   donations: [],
   devotees: [],
   utsavs: [],
-  customPages: [],
+  customPages: mergeBuiltinPages([]),
   mediaItems: [],
   trusteeList: [],
   settings: {
@@ -340,6 +344,7 @@ export function useAdminStore() {
           const merged: AdminStoreState = {
             ...defaultAdminState,
             ...payload.data,
+            customPages: mergeBuiltinPages(payload.data.customPages),
             settings: {
               ...defaultAdminState.settings,
               ...(payload.data.settings || {}),

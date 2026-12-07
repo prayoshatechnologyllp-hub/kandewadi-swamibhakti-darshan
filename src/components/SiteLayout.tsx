@@ -1,7 +1,8 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { sections, type SectionKey } from "@/lib/site";
 import { useAdminStore } from "@/lib/adminStore";
+import { BlockPreview } from "@/features/builder/components/BlockPreview";
 import swamiLogo from "@/assets/swami-portrait-cutout.png";
 
 const prefix: Record<SectionKey, string> = { about: "/about", seva: "/seva", utsav: "/utsav", gallery: "/gallery", legal: "/legal" };
@@ -24,6 +25,7 @@ function Dropdown({ k }: { k: Exclude<SectionKey, "legal"> }) {
 
 export function SiteLayout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { state: adminState } = useAdminStore();
   const navPages = adminState.customPages.filter((p) => p.status === "Published" && p.showInNav);
   const { settings } = adminState;
@@ -94,7 +96,10 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           </ul>
         </nav>
       </header>
-      <main className="pb-16">{children}</main>
+      <main className="pb-16">
+        {children}
+        {STANDALONE_BUILDER_ROUTES.has(pathname) && <BuilderRouteBlocks routePath={pathname} />}
+      </main>
       <footer className="border-t-4 border-gold bg-maroon text-gold-foreground">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 md:grid-cols-3">
           <div>
@@ -155,6 +160,41 @@ export function PageBanner({ title, crumb }: { title: string; crumb?: string }) 
   );
 }
 
+const STANDALONE_BUILDER_ROUTES = new Set(["/", "/appeal", "/edarshan", "/contact", "/structure"]);
+
+export function BuilderRouteBlocks({ routePath }: { routePath: string }) {
+  const { state } = useAdminStore();
+  const matched = state.customPages.find(
+    (p) => p.routePath === routePath && p.customized && p.status === "Published"
+  );
+  if (!matched || matched.blocks.length === 0) return null;
+
+  return (
+    <section className="mx-auto max-w-6xl xl:max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-5">
+      {matched.blocks.map((blk) =>
+        blk.type === "cta" ? (
+          <div
+            key={blk.id}
+            className={`flex ${
+              blk.align === "center"
+                ? "justify-center"
+                : blk.align === "right"
+                ? "justify-end"
+                : "justify-start"
+            }`}
+          >
+            <a href={blk.secondary || "/seva/donation"} className="btn-saffron text-sm">
+              {blk.content}
+            </a>
+          </div>
+        ) : (
+          <BlockPreview key={blk.id} blk={blk} />
+        )
+      )}
+    </section>
+  );
+}
+
 export function ContentBody({
   intro,
   body,
@@ -164,6 +204,44 @@ export function ContentBody({
   body: readonly string[];
   className?: string;
 }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { state } = useAdminStore();
+  const customPage = state.customPages.find(
+    (p) => p.routePath === pathname && p.customized && p.status === "Published"
+  );
+
+  if (customPage && !STANDALONE_BUILDER_ROUTES.has(pathname)) {
+    return (
+      <div className={`mx-auto max-w-6xl xl:max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-5 ${className || ""}`}>
+        {customPage.subtitle && (
+          <p className="font-display text-lg sm:text-xl text-maroon font-semibold leading-relaxed">
+            {customPage.subtitle}
+          </p>
+        )}
+        {customPage.blocks.map((blk) =>
+          blk.type === "cta" ? (
+            <div
+              key={blk.id}
+              className={`flex ${
+                blk.align === "center"
+                  ? "justify-center"
+                  : blk.align === "right"
+                  ? "justify-end"
+                  : "justify-start"
+              }`}
+            >
+              <a href={blk.secondary || "/seva/donation"} className="btn-saffron text-sm">
+                {blk.content}
+              </a>
+            </div>
+          ) : (
+            <BlockPreview key={blk.id} blk={blk} />
+          )
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className={`mx-auto max-w-6xl xl:max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 ${className || ""}`}>
       <p className="font-display text-lg sm:text-xl text-maroon font-semibold leading-relaxed">{intro}</p>
