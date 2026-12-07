@@ -27,6 +27,7 @@ interface SevaBookingsTabProps {
   onFilterChange: (filter: "All" | "Pending" | "Confirmed" | "Completed") => void;
   onUpdateStatus: (id: string, status: SevaBooking["status"]) => void;
   onDelete: (id: string) => void;
+  onNewSevaBooking: () => void;
   onAddSevaType: (item: { name: string; amount: number }) => void;
   onToggleSevaType: (id: string) => void;
   onDeleteSevaType: (id: string) => void;
@@ -40,6 +41,7 @@ export function SevaBookingsTab({
   onFilterChange,
   onUpdateStatus,
   onDelete,
+  onNewSevaBooking,
   onAddSevaType,
   onToggleSevaType,
   onDeleteSevaType,
@@ -132,7 +134,7 @@ export function SevaBookingsTab({
             Manage Abhishek, Laghurudra, Annadan, and Goshala slots
           </CardDescription>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {(["All", "Pending", "Confirmed", "Completed"] as const).map((status) => (
             <button
               key={status}
@@ -147,6 +149,13 @@ export function SevaBookingsTab({
               {status}
             </button>
           ))}
+          <Button
+            size="sm"
+            onClick={onNewSevaBooking}
+            className="bg-gradient-saffron text-white text-xs ml-1"
+          >
+            <Plus className="h-3.5 w-3.5 mr-1" /> New Seva Booking
+          </Button>
         </div>
       </CardHeader>
       <CardContent className="pt-4">

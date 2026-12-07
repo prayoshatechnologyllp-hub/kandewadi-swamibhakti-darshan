@@ -725,6 +725,14 @@ export function AdminDashboard() {
               onFilterChange={setBookingFilter}
               onUpdateStatus={handleUpdateBookingStatus}
               onDelete={handleDeleteBooking}
+              onNewSevaBooking={() => {
+                setNewEntryDefaults({
+                  type: "seva",
+                  sevaOrFund: state.sevaTypes?.[0]?.name || "Panchamrut Abhishek Seva",
+                  amount: String(state.sevaTypes?.[0]?.amount || 501),
+                });
+                setNewEntryOpen(true);
+              }}
               onAddSevaType={({ name, amount }) =>
                 updateState((prev) => ({
                   ...prev,

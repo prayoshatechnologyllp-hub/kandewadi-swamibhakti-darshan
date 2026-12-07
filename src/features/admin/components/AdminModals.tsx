@@ -171,40 +171,16 @@ export function NewEntryModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md border-t-4 border-t-gold">
         <DialogHeader>
-          <DialogTitle className="font-display text-maroon">Quick Temple Entry</DialogTitle>
+          <DialogTitle className="font-display text-maroon">
+            {entryType === "seva" ? "New Seva Booking" : "Record Trust Donation"}
+          </DialogTitle>
           <DialogDescription className="text-xs">
-            Record a new seva booking or offline/online donation
+            {entryType === "seva"
+              ? "Record a new devotee seva booking"
+              : "Record an offline or online trust donation"}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="grid grid-cols-2 gap-2 rounded-lg bg-secondary p-1 text-xs">
-            <button
-              type="button"
-              onClick={() => {
-                setEntryType("seva");
-                setSevaOrFund("Panchamrut Abhishek");
-                setAmount("501");
-              }}
-              className={`rounded py-1.5 font-semibold transition ${
-                entryType === "seva" ? "bg-maroon text-gold-foreground" : "text-maroon"
-              }`}
-            >
-              Seva Booking
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEntryType("donation");
-                setSevaOrFund("Nitya Annadan");
-                setAmount("1100");
-              }}
-              className={`rounded py-1.5 font-semibold transition ${
-                entryType === "donation" ? "bg-maroon text-gold-foreground" : "text-maroon"
-              }`}
-            >
-              Trust Donation
-            </button>
-          </div>
           <label className="block text-xs font-semibold text-maroon">
             Devotee / Donor Name *
             <Input
