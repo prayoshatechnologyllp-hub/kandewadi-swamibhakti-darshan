@@ -138,18 +138,13 @@ function Index() {
     (p) => (p.id === "site-home" || p.routePath === "/") && p.status === "Published"
   );
   const heroBlk = customHome?.customized
-    ? customHome.blocks.find((b) => b.type === "hero")
+    ? customHome.blocks.find((b) => b.id === "site-home-blk-1")
     : undefined;
   const aboutBlk = customHome?.customized
-    ? customHome.blocks.find((b) => b.type === "image-text")
+    ? customHome.blocks.find((b) => b.id === "site-home-blk-3")
     : undefined;
-  const extraHomeBlocks = customHome?.customized
-    ? customHome.blocks.filter(
-        (b) =>
-          b.id !== heroBlk?.id &&
-          b.id !== aboutBlk?.id &&
-          !b.id.startsWith("site-home-blk-")
-      )
+  const extraHomeBlocks = customHome
+    ? customHome.blocks.filter((b) => !b.id.startsWith("site-home-blk-"))
     : [];
 
   const liveUtsavs = state.utsavs.slice(0, 4).map((u) => {

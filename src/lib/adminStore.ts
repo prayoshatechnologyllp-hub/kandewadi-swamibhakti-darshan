@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { mergeBuiltinPages } from "@/lib/sitePages";
 
 export type AdminRole = string;
@@ -335,6 +335,11 @@ export function loadAdminState(): AdminStoreState {
 export function useAdminStore() {
   const [state, setState] = useState<AdminStoreState>(defaultAdminState);
   const [hydrated, setHydrated] = useState(false);
+  const stateRef = useRef<AdminStoreState>(defaultAdminState);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   useEffect(() => {
     fetch("/api/admin-state")
@@ -350,6 +355,7 @@ export function useAdminStore() {
               ...(payload.data.settings || {}),
             },
           };
+          stateRef.current = merged;
           setState(merged);
         }
       })
@@ -359,19 +365,18 @@ export function useAdminStore() {
   }, []);
 
   const updateState = useCallback((updater: (prev: AdminStoreState) => AdminStoreState) => {
-    setState((prev) => {
-      const next = updater(prev);
-      if (typeof window !== "undefined") {
-        fetch("/api/admin-state", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ state: next }),
-        }).catch(() => {
-          // ignore network errors
-        });
-      }
-      return next;
-    });
+    const next = updater(stateRef.current);
+    stateRef.current = next;
+    setState(next);
+    if (typeof window !== "undefined") {
+      fetch("/api/admin-state", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ state: next }),
+      }).catch(() => {
+        // ignore network errors
+      });
+    }
   }, []);
 
   return { state, hydrated, updateState };
