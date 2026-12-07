@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import {
   ALL_PERMISSIONS,
   AdminRole,
+  DEFAULT_DONATION_FUNDS,
   DEFAULT_SEVA_TYPES,
   DonationRecord,
   Permission,
@@ -32,6 +33,7 @@ interface NewEntryModalProps {
   initialSevaOrFund: string;
   initialAmount: string;
   sevaTypes?: SevaTypeItem[];
+  donationFunds?: SevaTypeItem[];
   panThreshold: number;
   siteName: string;
   logoUrl?: string | undefined;
@@ -53,6 +55,7 @@ export function NewEntryModal({
   initialSevaOrFund,
   initialAmount,
   sevaTypes = DEFAULT_SEVA_TYPES,
+  donationFunds = DEFAULT_DONATION_FUNDS,
   panThreshold,
   siteName,
   logoUrl,
@@ -60,6 +63,7 @@ export function NewEntryModal({
   onSubmit,
 }: NewEntryModalProps) {
   const activeSevaTypes = sevaTypes.filter((s) => s.active);
+  const activeDonationFunds = donationFunds.filter((f) => f.active);
   const [entryType, setEntryType] = useState<"seva" | "donation">(initialType);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -228,10 +232,9 @@ export function NewEntryModal({
                 onChange={(e) => {
                   const val = e.target.value;
                   setSevaOrFund(val);
-                  if (entryType === "seva") {
-                    const matched = activeSevaTypes.find((s) => s.name === val);
-                    if (matched) setAmount(String(matched.amount));
-                  }
+                  const list = entryType === "seva" ? activeSevaTypes : activeDonationFunds;
+                  const matched = list.find((s) => s.name === val);
+                  if (matched) setAmount(String(matched.amount));
                 }}
                 className="mt-1 w-full rounded-md border border-input bg-background px-2.5 py-2 text-xs"
               >
@@ -242,12 +245,11 @@ export function NewEntryModal({
                     </option>
                   ))
                 ) : (
-                  <>
-                    <option>Nitya Annadan</option>
-                    <option>Math Jeernodhar</option>
-                    <option>Goshala Seva</option>
-                    <option>General Donation</option>
-                  </>
+                  activeDonationFunds.map((f) => (
+                    <option key={f.id} value={f.name}>
+                      {f.name} (₹{f.amount})
+                    </option>
+                  ))
                 )}
               </select>
             </label>

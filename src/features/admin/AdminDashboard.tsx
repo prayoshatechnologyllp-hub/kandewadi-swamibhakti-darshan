@@ -755,11 +755,12 @@ export function AdminDashboard() {
           {activeTab === "donations" && (
             <DonationsTab
               donations={filteredDonations}
+              donationFunds={state.donationFunds || []}
               onRecordDonation={() => {
                 setNewEntryDefaults({
                   type: "donation",
-                  sevaOrFund: "Nitya Annadan",
-                  amount: "1100",
+                  sevaOrFund: state.donationFunds?.[0]?.name || "Nitya Annadan",
+                  amount: String(state.donationFunds?.[0]?.amount || 1100),
                 });
                 setNewEntryOpen(true);
               }}
@@ -779,6 +780,30 @@ export function AdminDashboard() {
                 })
               }
               onSelectReceipt={setReceiptModal}
+              onAddDonationFund={({ name, amount }) =>
+                updateState((prev) => ({
+                  ...prev,
+                  donationFunds: [
+                    ...(prev.donationFunds || []),
+                    { id: `FND-T${Date.now().toString().slice(-4)}`, name, amount, active: true },
+                  ],
+                }))
+              }
+              onToggleDonationFund={(id) =>
+                updateState((prev) => ({
+                  ...prev,
+                  donationFunds: (prev.donationFunds || []).map((f) =>
+                    f.id === id ? { ...f, active: !f.active } : f
+                  ),
+                }))
+              }
+              onDeleteDonationFund={(id) =>
+                updateState((prev) => ({
+                  ...prev,
+                  donationFunds: (prev.donationFunds || []).filter((f) => f.id !== id),
+                }))
+              }
+              canDelete={can("delete_seva")}
             />
           )}
 
@@ -847,6 +872,7 @@ export function AdminDashboard() {
         initialSevaOrFund={newEntryDefaults.sevaOrFund}
         initialAmount={newEntryDefaults.amount}
         sevaTypes={state.sevaTypes}
+        donationFunds={state.donationFunds}
         onOpenChange={setNewEntryOpen}
         onSubmit={handleCreateEntry}
       />

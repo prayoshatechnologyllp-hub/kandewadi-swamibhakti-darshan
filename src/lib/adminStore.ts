@@ -112,6 +112,13 @@ export const DEFAULT_SEVA_TYPES: SevaTypeItem[] = [
   { id: "SEV-T6", name: "Thursday Palkhi Seva", amount: 1500, active: true },
 ];
 
+export const DEFAULT_DONATION_FUNDS: SevaTypeItem[] = [
+  { id: "FND-T1", name: "Nitya Annadan", amount: 1100, active: true },
+  { id: "FND-T2", name: "Math Jeernodhar", amount: 2500, active: true },
+  { id: "FND-T3", name: "Goshala Seva", amount: 1100, active: true },
+  { id: "FND-T4", name: "General Donation", amount: 501, active: true },
+];
+
 export interface SevaBooking {
   id: string;
   devotee: string;
@@ -128,7 +135,7 @@ export interface DonationRecord {
   receiptNo: string;
   donor: string;
   phone: string;
-  fund: "Nitya Annadan" | "Math Jeernodhar" | "Goshala Seva" | "General Donation";
+  fund: string;
   mode: "UPI" | "Card" | "NetBanking" | "Cash";
   date: string;
   amount: number;
@@ -271,6 +278,7 @@ export interface AdminStoreState {
   roles: RoleDefinition[];
   adminUsers: AdminUser[];
   sevaTypes: SevaTypeItem[];
+  donationFunds: SevaTypeItem[];
   bookings: SevaBooking[];
   donations: DonationRecord[];
   devotees: DevoteeRecord[];
@@ -296,6 +304,7 @@ export const defaultAdminState: AdminStoreState = {
   ],
   bookings: [],
   sevaTypes: DEFAULT_SEVA_TYPES,
+  donationFunds: DEFAULT_DONATION_FUNDS,
   donations: [],
   devotees: [],
   utsavs: [],
@@ -376,6 +385,10 @@ export function useAdminStore() {
               Array.isArray(payload.data.sevaTypes) && payload.data.sevaTypes.length > 0
                 ? payload.data.sevaTypes
                 : DEFAULT_SEVA_TYPES,
+            donationFunds:
+              Array.isArray(payload.data.donationFunds) && payload.data.donationFunds.length > 0
+                ? payload.data.donationFunds
+                : DEFAULT_DONATION_FUNDS,
             customPages: mergeBuiltinPages(payload.data.customPages),
             settings: {
               ...defaultAdminState.settings,
