@@ -41,7 +41,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { DevoteeRecord, SevaBooking, UtsavItem } from "@/lib/adminStore";
+import { DevoteeRecord, DonationRecord, SevaBooking, UtsavItem } from "@/lib/adminStore";
 import {
   AdminTab,
   dailyAartiSchedule,
@@ -49,29 +49,108 @@ import {
 } from "@/features/admin/types";
 import { StatusBadge } from "@/features/admin/components/StatusBadge";
 
-const revenueMonthly = [
-  { month: "Jun", seva: 145000, donation: 198000, annadan: 82000 },
-  { month: "Jul", seva: 192000, donation: 245000, annadan: 115000 },
-  { month: "Aug", seva: 168000, donation: 210000, annadan: 94000 },
-  { month: "Sep", seva: 184000, donation: 228000, annadan: 102000 },
-  { month: "Oct", seva: 215000, donation: 264000, annadan: 121000 },
-  { month: "Nov", seva: 238000, donation: 292000, annadan: 136000 },
-];
+const CATEGORY_COLORS = ["#D97706", "#631B17", "#E6B15C", "#B45309", "#9A3412", "#7C2D12"];
 
-const revenue30d = [
-  { month: "Wk 1", seva: 52000, donation: 68000, annadan: 31000 },
-  { month: "Wk 2", seva: 61000, donation: 74000, annadan: 35000 },
-  { month: "Wk 3", seva: 58000, donation: 71000, annadan: 33000 },
-  { month: "Wk 4", seva: 67000, donation: 79000, annadan: 37000 },
-];
+function parseRecordDate(dateStr: string): Date | null {
+  const parsed = new Date(dateStr);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
 
-const categoryData = [
-  { name: "Abhishek Seva", value: 164000, pct: 34, color: "#D97706" },
-  { name: "Nitya Annadan", value: 136000, pct: 28, color: "#631B17" },
-  { name: "Math Jeernodhar", value: 96000, pct: 20, color: "#E6B15C" },
-  { name: "Laghurudra", value: 53000, pct: 11, color: "#B45309" },
-  { name: "Goshala Seva", value: 33500, pct: 7, color: "#9A3412" },
-];
+function buildRevenueSeries(
+  period: "30D" | "6M",
+  donations: DonationRecord[],
+  bookings: SevaBooking[]
+) {
+  const now = new Date();
+
+  if (period === "6M") {
+    const buckets: { key: string; month: string; seva: number; donation: number; annadan: number }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      const month = d.toLocaleDateString("en-US", { month: "short" });
+      buckets.push({ key, month, seva: 0, donation: 0, annadan: 0 });
+    }
+    const byKey = new Map(buckets.map((b) => [b.key, b]));
+
+    for (const b of bookings) {
+      const dt = parseRecordDate(b.date);
+      if (!dt) continue;
+      const bucket = byKey.get(`${dt.getFullYear()}-${dt.getMonth()}`);
+      if (bucket) bucket.seva += Number(b.amount) || 0;
+    }
+    for (const d of donations) {
+      const dt = parseRecordDate(d.date);
+      if (!dt) continue;
+      const bucket = byKey.get(`${dt.getFullYear()}-${dt.getMonth()}`);
+      if (!bucket) continue;
+      const amt = Number(d.amount) || 0;
+      if (d.fund === "Nitya Annadan") bucket.annadan += amt;
+      else bucket.donation += amt;
+    }
+    return buckets;
+  }
+
+  const buckets = [
+    { month: "Wk 1", seva: 0, donation: 0, annadan: 0 },
+    { month: "Wk 2", seva: 0, donation: 0, annadan: 0 },
+    { month: "Wk 3", seva: 0, donation: 0, annadan: 0 },
+    { month: "Wk 4", seva: 0, donation: 0, annadan: 0 },
+  ];
+  const msPerDay = 86_400_000;
+  for (const b of bookings) {
+    const dt = parseRecordDate(b.date);
+    if (!dt) continue;
+    const daysAgo = Math.floor((now.getTime() - dt.getTime()) / msPerDay);
+    if (daysAgo >= 0 && daysAgo < 28) {
+      const idx = 3 - Math.min(3, Math.floor(daysAgo / 7));
+      buckets[idx].seva += Number(b.amount) || 0;
+    }
+  }
+  for (const d of donations) {
+    const dt = parseRecordDate(d.date);
+    if (!dt) continue;
+    const daysAgo = Math.floor((now.getTime() - dt.getTime()) / msPerDay);
+    if (daysAgo >= 0 && daysAgo < 28) {
+      const idx = 3 - Math.min(3, Math.floor(daysAgo / 7));
+      const amt = Number(d.amount) || 0;
+      if (d.fund === "Nitya Annadan") buckets[idx].annadan += amt;
+      else buckets[idx].donation += amt;
+    }
+  }
+  return buckets;
+}
+
+function buildCategoryDistribution(donations: DonationRecord[], bookings: SevaBooking[]) {
+  const totals = new Map<string, number>();
+  for (const b of bookings) {
+    const label = b.sevaType?.trim() || "Seva Booking";
+    totals.set(label, (totals.get(label) || 0) + (Number(b.amount) || 0));
+  }
+  for (const d of donations) {
+    const label = d.fund?.trim() || "General Donation";
+    totals.set(label, (totals.get(label) || 0) + (Number(d.amount) || 0));
+  }
+  const grandTotal = Array.from(totals.values()).reduce((sum, v) => sum + v, 0);
+  const items = Array.from(totals.entries())
+    .filter(([, value]) => value > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([name, value], idx) => ({
+      name,
+      value,
+      pct: grandTotal > 0 ? Math.round((value / grandTotal) * 100) : 0,
+      color: CATEGORY_COLORS[idx % CATEGORY_COLORS.length],
+    }));
+
+  return { items, grandTotal };
+}
+
+function formatCompactInr(amount: number): string {
+  if (amount <= 0) return "₹0";
+  if (amount >= 100_000) return `₹${(amount / 100_000).toFixed(2)}L`;
+  return `₹${amount.toLocaleString("en-IN")}`;
+}
 
 const chartConfig = {
   seva: { label: "Online Seva", color: "#D97706" },
@@ -82,6 +161,7 @@ const chartConfig = {
 interface OverviewTabProps {
   period: "30D" | "6M";
   totalDonationSum: number;
+  donations: DonationRecord[];
   bookings: SevaBooking[];
   filteredBookings: SevaBooking[];
   devotees: DevoteeRecord[];
@@ -93,6 +173,7 @@ interface OverviewTabProps {
 export function OverviewTab({
   period,
   totalDonationSum,
+  donations,
   bookings,
   filteredBookings,
   devotees,
@@ -106,6 +187,11 @@ export function OverviewTab({
 
   const pendingCount = bookings.filter((b) => b.status === "Pending").length;
   const upcomingUtsavs = utsavs;
+  const chartData = buildRevenueSeries(period, donations, bookings);
+  const { items: categoryData, grandTotal: categoryTotal } = buildCategoryDistribution(
+    donations,
+    bookings
+  );
 
   return (
     <>
@@ -126,9 +212,9 @@ export function OverviewTab({
             </div>
             <div className="mt-2 flex items-center gap-2 text-xs">
               <span className="inline-flex items-center rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 border border-emerald-200">
-                <ArrowUpRight className="h-3 w-3 mr-0.5" /> +14.2%
+                {donations.length + bookings.length} records
               </span>
-              <span className="text-muted-foreground">vs last period</span>
+              <span className="text-muted-foreground">live database total</span>
             </div>
           </CardContent>
         </Card>
@@ -192,7 +278,7 @@ export function OverviewTab({
             </div>
             <div className="mt-2 flex items-center gap-2 text-xs">
               <span className="text-primary font-semibold truncate">
-                {upcomingUtsavs[0]?.name || "Thursday Palkhi Sohala"}
+                {upcomingUtsavs[0]?.name || "No upcoming utsavs"}
               </span>
             </div>
           </CardContent>
@@ -266,7 +352,7 @@ export function OverviewTab({
             <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full">
               {chartType === "area" ? (
                 <AreaChart
-                  data={period === "6M" ? revenueMonthly : revenue30d}
+                  data={chartData}
                   margin={{ top: 20, right: 16, left: 0, bottom: 0 }}
                 >
                   <defs>
@@ -310,7 +396,7 @@ export function OverviewTab({
                 </AreaChart>
               ) : (
                 <BarChart
-                  data={period === "6M" ? revenueMonthly : revenue30d}
+                  data={chartData}
                   margin={{ top: 20, right: 16, left: 0, bottom: 0 }}
                 >
                   <CartesianGrid vertical={false} strokeDasharray="3 3" />
@@ -347,49 +433,64 @@ export function OverviewTab({
               <ChartContainer config={chartConfig} className="aspect-auto h-[180px] w-full">
                 <PieChart>
                   <Pie
-                    data={categoryData}
+                    data={
+                      categoryData.length > 0
+                        ? categoryData
+                        : [{ name: "No records", value: 1, pct: 0, color: "#E5E7EB" }]
+                    }
                     dataKey="value"
                     nameKey="name"
                     innerRadius={52}
                     outerRadius={76}
-                    paddingAngle={3}
+                    paddingAngle={categoryData.length > 1 ? 3 : 0}
                   >
-                    {categoryData.map((entry, idx) => (
+                    {(categoryData.length > 0
+                      ? categoryData
+                      : [{ name: "No records", value: 1, pct: 0, color: "#E5E7EB" }]
+                    ).map((entry, idx) => (
                       <Cell key={idx} fill={entry.color} />
                     ))}
                   </Pie>
-                  <ChartTooltip content={<ChartTooltipContent />} />
+                  {categoryData.length > 0 && <ChartTooltip content={<ChartTooltipContent />} />}
                 </PieChart>
               </ChartContainer>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
                   Total
                 </span>
-                <span className="font-display text-base font-bold text-maroon">₹4.82L</span>
+                <span className="font-display text-base font-bold text-maroon">
+                  {formatCompactInr(categoryTotal)}
+                </span>
               </div>
             </div>
 
             <div className="space-y-2.5">
-              {categoryData.map((c) => (
-                <div key={c.name} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-2 font-medium text-foreground">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: c.color }}
+              {categoryData.length === 0 ? (
+                <p className="text-xs text-center text-muted-foreground py-4">
+                  No seva or donation records in the database yet.
+                </p>
+              ) : (
+                categoryData.map((c) => (
+                  <div key={c.name} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="flex items-center gap-2 font-medium text-foreground">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: c.color }}
+                        />
+                        {c.name}
+                      </span>
+                      <span className="font-semibold text-maroon tabular-nums">{c.pct}%</span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{ width: `${c.pct}%`, backgroundColor: c.color }}
                       />
-                      {c.name}
-                    </span>
-                    <span className="font-semibold text-maroon tabular-nums">{c.pct}%</span>
+                    </div>
                   </div>
-                  <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{ width: `${c.pct}%`, backgroundColor: c.color }}
-                    />
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </CardContent>
         </Card>
@@ -428,7 +529,14 @@ export function OverviewTab({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredBookings.slice(0, 5).map((b) => (
+                {filteredBookings.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center text-xs text-muted-foreground py-6">
+                      No seva bookings in the database yet.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredBookings.slice(0, 5).map((b) => (
                   <TableRow key={b.id}>
                     <TableCell>
                       <div className="flex items-center gap-2.5">
@@ -463,7 +571,8 @@ export function OverviewTab({
                       )}
                     </TableCell>
                   </TableRow>
-                ))}
+                ))
+                )}
               </TableBody>
             </Table>
           </CardContent>

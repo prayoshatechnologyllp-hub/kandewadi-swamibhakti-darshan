@@ -667,6 +667,7 @@ export function AdminDashboard() {
             <OverviewTab
               period={period}
               totalDonationSum={totalDonationSum}
+              donations={donations}
               bookings={bookings}
               filteredBookings={filteredBookings}
               devotees={devotees}
