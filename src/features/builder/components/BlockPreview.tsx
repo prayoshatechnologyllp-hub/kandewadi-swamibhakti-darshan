@@ -55,7 +55,7 @@ export function BlockPreview({ blk }: { blk: PageBlock }) {
   if (blk.type === "hero") {
     return (
       <div
-        className={`relative overflow-hidden min-h-[200px] flex items-center justify-center p-6 text-center ${radiusCls} ${shadowCls} ${mobileHideCls}`}
+        className={`relative overflow-hidden min-h-[280px] sm:min-h-[340px] flex items-center justify-center p-6 text-center ${radiusCls} ${shadowCls} ${mobileHideCls}`}
       >
         {blk.imageUrl && (
           <img
@@ -65,8 +65,8 @@ export function BlockPreview({ blk }: { blk: PageBlock }) {
           />
         )}
         <div className="absolute inset-0 bg-hero-overlay" />
-        <div className="relative z-10 max-w-xl space-y-2 text-gold-foreground">
-          <h3 className={`font-display text-2xl sm:text-3xl font-bold ${textCls}`}>
+        <div className="relative z-10 max-w-2xl space-y-2 text-gold-foreground">
+          <h3 className={`font-display text-2xl sm:text-4xl font-bold ${textCls}`}>
             {blk.content}
           </h3>
           {blk.secondary && <p className="text-xs sm:text-sm text-gold/95">{blk.secondary}</p>}
@@ -320,6 +320,56 @@ export function BlockPreview({ blk }: { blk: PageBlock }) {
   }
 
   if (blk.type === "cards") {
+    if (blk.items && blk.items.length > 0) {
+      const colsCls =
+        blk.items.length >= 4
+          ? "grid-cols-2 lg:grid-cols-4"
+          : blk.items.length === 3
+          ? "sm:grid-cols-3"
+          : "sm:grid-cols-2";
+      const isMaroon = blk.bg === "maroon";
+      return (
+        <div className={`space-y-4 ${wrapperCls}`}>
+          {blk.content && (
+            <h4
+              className={`font-display text-lg sm:text-xl font-bold text-center ${
+                isMaroon ? "text-[#FAF5ED]" : textCls || "text-maroon"
+              }`}
+            >
+              {blk.content}
+            </h4>
+          )}
+          <div className={`grid gap-3 sm:gap-4 ${colsCls}`}>
+            {blk.items.map((item, idx) => (
+              <div
+                key={idx}
+                className={
+                  isMaroon
+                    ? "rounded-md border border-[#8E322D] bg-[#581714]/70 p-4 text-[#FAF5ED]"
+                    : "rounded-md border-t-4 border-gold bg-card p-4 shadow-temple"
+                }
+              >
+                <h4
+                  className={`font-display text-sm font-bold ${
+                    isMaroon ? "text-[#E6B15C]" : "text-maroon"
+                  }`}
+                >
+                  {item.title}
+                </h4>
+                <p
+                  className={`mt-1 text-xs leading-relaxed ${
+                    isMaroon ? "text-[#DEC2AE]" : "text-muted-foreground"
+                  }`}
+                >
+                  {item.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className={`grid gap-4 sm:grid-cols-2 ${wrapperCls}`}>
         <div className="rounded-lg border-t-4 border-gold bg-card p-4 shadow-temple">

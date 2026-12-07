@@ -99,20 +99,51 @@ export function BuilderCanvas({
         <div
           className={`mx-auto transition-all duration-200 rounded-xl border border-border bg-background shadow-md overflow-hidden ${canvasWidthClass}`}
         >
-          <div
-            onClick={onEditPageInfo}
-            className="bg-banner py-8 px-4 text-center cursor-pointer hover:brightness-105 transition relative group"
-          >
-            <span className="absolute top-2 right-2 rounded bg-black/40 px-2 py-0.5 text-[10px] text-gold opacity-0 group-hover:opacity-100 transition">
-              Click to edit Page Title
-            </span>
-            <h2 className="font-display text-xl sm:text-3xl font-bold text-gold-foreground">
-              {draft.title}
-            </h2>
-            {draft.subtitle && (
-              <p className="mt-1 text-xs text-gold/90 max-w-xl mx-auto">{draft.subtitle}</p>
-            )}
-          </div>
+          {draft.id === "site-home" || draft.routePath === "/" ? (
+            <div
+              onClick={onEditPageInfo}
+              className="cursor-pointer border-b-2 border-gold bg-card transition hover:brightness-98"
+              title="Click to edit Home Page title & settings"
+            >
+              <div className="bg-maroon py-1 text-center text-[10px] tracking-widest text-gold-foreground">
+                ॥ श्री स्वामी समर्थ ॥ Bhiu Nakos, Mi Tujhya Pathishi Aahe
+              </div>
+              <div className="flex items-center justify-between px-4 py-2.5">
+                <div>
+                  <p className="font-display text-sm font-bold text-maroon">
+                    Shree Swami Samarth Maharaj Math
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    Kandewadi, Girgaum, Mumbai • Estd. 1898
+                  </p>
+                </div>
+                <span className="btn-saffron text-[10px] px-2.5 py-1">Donate Now</span>
+              </div>
+              <div className="bg-gradient-saffron px-4 py-1.5 flex flex-wrap gap-3 text-[10px] font-semibold text-white">
+                <span>Home</span>
+                <span>About Math ▾</span>
+                <span>Online Seva ▾</span>
+                <span>Math Utsav ▾</span>
+                <span>Gallery ▾</span>
+                <span>Contact Us</span>
+              </div>
+            </div>
+          ) : (
+            <div
+              onClick={onEditPageInfo}
+              className="bg-banner py-8 px-4 text-center cursor-pointer hover:brightness-105 transition relative group"
+            >
+              <span className="absolute top-2 right-2 rounded bg-black/40 px-2 py-0.5 text-[10px] text-gold opacity-0 group-hover:opacity-100 transition">
+                Click to edit Page Title
+              </span>
+              <h2 className="font-display text-xl sm:text-3xl font-bold text-gold-foreground">
+                {draft.title}
+              </h2>
+              {draft.subtitle && (
+                <p className="mt-1 text-xs text-gold/90 max-w-xl mx-auto">{draft.subtitle}</p>
+              )}
+            </div>
+          )}
 
           <div className="p-4 sm:p-6 space-y-4">
             {draft.blocks.map((blk, idx) => {

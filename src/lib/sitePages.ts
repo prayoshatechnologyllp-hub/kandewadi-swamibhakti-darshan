@@ -77,6 +77,9 @@ const STANDALONE_PAGES: CustomPage[] = [
         id: "site-home-blk-5",
         type: "cards",
         content: "Upcoming Sacred Celebrations",
+        bg: "maroon",
+        padding: "lg",
+        radius: "xl",
         items: [
           { title: "14 APR — Swami Prakat Din", body: "Kakad Aarti, Abhishek & Mahaprasad (5:30 AM onwards)" },
           { title: "22 APR — Thursday Palkhi", body: "Evening Aarti followed by Palkhi Sohala (7:30 PM)" },
