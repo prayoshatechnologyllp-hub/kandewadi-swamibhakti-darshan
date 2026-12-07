@@ -94,6 +94,15 @@ const STANDALONE_PAGES: CustomPage[] = [
         radius: "xl",
       },
       {
+        id: "site-home-blk-videos",
+        type: "heading",
+        content: "Utsav Videos",
+        secondary: "Click any video to watch through YouTube in a separate popup",
+        bg: "maroon",
+        textColor: "gold",
+        align: "center",
+      },
+      {
         id: "site-home-blk-8",
         type: "cta",
         content: "Donate / Book Online Seva",
@@ -192,9 +201,15 @@ export function mergeBuiltinPages(existing: CustomPage[] | undefined): CustomPag
   const refreshed = current.map((p) => {
     if (p.id === "site-home" && builtinHome) {
       if (!p.customized) return { ...builtinHome };
+      const cleanedBlocks = p.blocks.filter(
+        (b) => !(b.id === "site-home-blk-7" && b.videoId === "W4i2B6QvO8g")
+      );
+      const hasVideosSection = cleanedBlocks.some((b) => b.id === "site-home-blk-videos");
+      const videosBlk = builtinHome.blocks.find((b) => b.id === "site-home-blk-videos");
       return {
         ...p,
-        blocks: p.blocks.filter((b) => !(b.id === "site-home-blk-7" && b.videoId === "W4i2B6QvO8g")),
+        blocks:
+          !hasVideosSection && videosBlk ? [...cleanedBlocks, videosBlk] : cleanedBlocks,
       };
     }
     return p;
