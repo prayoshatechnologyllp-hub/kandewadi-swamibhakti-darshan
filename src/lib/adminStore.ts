@@ -188,7 +188,7 @@ export interface PageBlock {
   colMidText?: string;
   colRightTitle?: string;
   colRightText?: string;
-  items?: { title: string; body: string }[];
+  items?: { title: string; body: string; url?: string }[];
 }
 
 export interface MediaItem {

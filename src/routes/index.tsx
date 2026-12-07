@@ -150,6 +150,7 @@ function Index() {
     };
   });
 
+  const dbGalleryImages = (state.mediaItems || []).filter((m) => m.kind === "image").slice(0, 3);
   const dbGalleryVideos = (state.mediaItems || []).filter((m) => m.kind === "video").slice(0, 3);
   const homeBlocks = customHome?.blocks || [];
 
@@ -204,8 +205,8 @@ function Index() {
           ? blk.items.map((item, idx) => ({
               t: item.title,
               d: item.body,
-              disabled: cards[idx]?.disabled,
-              h: cards[idx]?.h || "/seva/donation",
+              disabled: item.url ? false : cards[idx]?.disabled,
+              h: item.url || cards[idx]?.h || "/seva/donation",
             }))
           : cards;
       return (
@@ -502,101 +503,138 @@ function Index() {
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            <Link
-              to="/gallery/other-deities"
-              className="group flex flex-col justify-between overflow-hidden rounded-md border-t-4 border-gold bg-card shadow-temple transition duration-300 hover:-translate-y-1 hover:shadow-xl"
-            >
-              <div className="relative aspect-[4/3] overflow-hidden bg-secondary/30">
-                <img
-                  src={blk.galleryImages?.[0] || glimpseSacredDarshan}
-                  alt="Lord Ganesha & Consecrated Shrines"
-                  loading="lazy"
-                  className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-hero-overlay opacity-0 group-hover:opacity-75 transition flex items-center justify-center text-white">
-                  <span className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold text-gold">
-                    Explore Shrines
-                  </span>
-                </div>
-              </div>
-              <div className="p-4 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-bold text-primary uppercase tracking-wider block">
-                    HOLY SHRINES
-                  </span>
-                  <h3 className="font-display text-base font-bold text-maroon">
-                    Consecrated Deities & Altar
-                  </h3>
-                </div>
-                <span className="rounded bg-secondary p-1.5 text-maroon group-hover:bg-gold transition">
-                  <ArrowRight className="h-4 w-4" />
-                </span>
-              </div>
-            </Link>
+            {dbGalleryImages.length > 0 ? (
+              dbGalleryImages.map((m, idx) => (
+                <Link
+                  key={m.id || idx}
+                  to="/gallery/utsav-photos"
+                  className="group flex flex-col justify-between overflow-hidden rounded-md border-t-4 border-gold bg-card shadow-temple transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden bg-secondary/30">
+                    <img
+                      src={m.urls?.[0] || m.url}
+                      alt={m.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-hero-overlay opacity-0 group-hover:opacity-75 transition flex items-center justify-center text-white">
+                      <span className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold text-gold">
+                        View Gallery
+                      </span>
+                    </div>
+                  </div>
+                  <div className="p-4 flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] font-bold text-primary uppercase tracking-wider block">
+                        {m.category || "MATH GALLERY"}
+                      </span>
+                      <h3 className="font-display text-base font-bold text-maroon">{m.title}</h3>
+                    </div>
+                    <span className="rounded bg-secondary p-1.5 text-maroon group-hover:bg-gold transition">
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  </div>
+                </Link>
+              ))
+            ) : (
+              <>
+                <Link
+                  to="/gallery/other-deities"
+                  className="group flex flex-col justify-between overflow-hidden rounded-md border-t-4 border-gold bg-card shadow-temple transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden bg-secondary/30">
+                    <img
+                      src={blk.galleryImages?.[0] || glimpseSacredDarshan}
+                      alt="Lord Ganesha & Consecrated Shrines"
+                      loading="lazy"
+                      className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-hero-overlay opacity-0 group-hover:opacity-75 transition flex items-center justify-center text-white">
+                      <span className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold text-gold">
+                        Explore Shrines
+                      </span>
+                    </div>
+                  </div>
+                  <div className="p-4 flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] font-bold text-primary uppercase tracking-wider block">
+                        HOLY SHRINES
+                      </span>
+                      <h3 className="font-display text-base font-bold text-maroon">
+                        Consecrated Deities & Altar
+                      </h3>
+                    </div>
+                    <span className="rounded bg-secondary p-1.5 text-maroon group-hover:bg-gold transition">
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  </div>
+                </Link>
 
-            <Link
-              to="/gallery/utsav-photos"
-              className="group flex flex-col justify-between overflow-hidden rounded-md border-t-4 border-gold bg-card shadow-temple transition duration-300 hover:-translate-y-1 hover:shadow-xl"
-            >
-              <div className="relative aspect-[4/3] overflow-hidden bg-secondary/30">
-                <img
-                  src={blk.galleryImages?.[1] || glimpseFestivalDecorations}
-                  alt="Festival Floral Decorations"
-                  loading="lazy"
-                  className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-hero-overlay opacity-0 group-hover:opacity-75 transition flex items-center justify-center text-white">
-                  <span className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold text-gold">
-                    View Utsav Photos
-                  </span>
-                </div>
-              </div>
-              <div className="p-4 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-bold text-primary uppercase tracking-wider block">
-                    MATH UTSAV
-                  </span>
-                  <h3 className="font-display text-base font-bold text-maroon">
-                    Festival Floral Decorations
-                  </h3>
-                </div>
-                <span className="rounded bg-secondary p-1.5 text-maroon group-hover:bg-gold transition">
-                  <ArrowRight className="h-4 w-4" />
-                </span>
-              </div>
-            </Link>
+                <Link
+                  to="/gallery/utsav-photos"
+                  className="group flex flex-col justify-between overflow-hidden rounded-md border-t-4 border-gold bg-card shadow-temple transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden bg-secondary/30">
+                    <img
+                      src={blk.galleryImages?.[1] || glimpseFestivalDecorations}
+                      alt="Festival Floral Decorations"
+                      loading="lazy"
+                      className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-hero-overlay opacity-0 group-hover:opacity-75 transition flex items-center justify-center text-white">
+                      <span className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold text-gold">
+                        View Utsav Photos
+                      </span>
+                    </div>
+                  </div>
+                  <div className="p-4 flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] font-bold text-primary uppercase tracking-wider block">
+                        MATH UTSAV
+                      </span>
+                      <h3 className="font-display text-base font-bold text-maroon">
+                        Festival Floral Decorations
+                      </h3>
+                    </div>
+                    <span className="rounded bg-secondary p-1.5 text-maroon group-hover:bg-gold transition">
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  </div>
+                </Link>
 
-            <Link
-              to="/gallery/utsav-photos"
-              className="group flex flex-col justify-between overflow-hidden rounded-md border-t-4 border-gold bg-card shadow-temple transition duration-300 hover:-translate-y-1 hover:shadow-xl"
-            >
-              <div className="relative aspect-[4/3] overflow-hidden bg-secondary/30">
-                <img
-                  src={blk.galleryImages?.[2] || glimpseDevotionLight}
-                  alt="Deepotsav & Evening Aarti"
-                  loading="lazy"
-                  className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-hero-overlay opacity-0 group-hover:opacity-75 transition flex items-center justify-center text-white">
-                  <span className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold text-gold">
-                    See Devotional Moments
-                  </span>
-                </div>
-              </div>
-              <div className="p-4 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-bold text-primary uppercase tracking-wider block">
-                    SANDHYA AARTI
-                  </span>
-                  <h3 className="font-display text-base font-bold text-maroon">
-                    Deepotsav & Evening Aarti
-                  </h3>
-                </div>
-                <span className="rounded bg-secondary p-1.5 text-maroon group-hover:bg-gold transition">
-                  <ArrowRight className="h-4 w-4" />
-                </span>
-              </div>
-            </Link>
+                <Link
+                  to="/gallery/utsav-photos"
+                  className="group flex flex-col justify-between overflow-hidden rounded-md border-t-4 border-gold bg-card shadow-temple transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden bg-secondary/30">
+                    <img
+                      src={blk.galleryImages?.[2] || glimpseDevotionLight}
+                      alt="Deepotsav & Evening Aarti"
+                      loading="lazy"
+                      className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-hero-overlay opacity-0 group-hover:opacity-75 transition flex items-center justify-center text-white">
+                      <span className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold text-gold">
+                        See Devotional Moments
+                      </span>
+                    </div>
+                  </div>
+                  <div className="p-4 flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] font-bold text-primary uppercase tracking-wider block">
+                        SANDHYA AARTI
+                      </span>
+                      <h3 className="font-display text-base font-bold text-maroon">
+                        Deepotsav & Evening Aarti
+                      </h3>
+                    </div>
+                    <span className="rounded bg-secondary p-1.5 text-maroon group-hover:bg-gold transition">
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  </div>
+                </Link>
+              </>
+            )}
           </div>
         </section>
       );

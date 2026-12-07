@@ -7,6 +7,7 @@ import {
   Upload,
 } from "lucide-react";
 import { readImageFileAsDataUrl, type CustomPage, type PageBlock } from "@/lib/adminStore";
+import { getPagePublicUrl } from "@/lib/sitePages";
 import {
   DEFAULT_GALLERY_IMAGES,
   TEMPLE_IMAGE_PRESETS,
@@ -18,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 
 interface BuilderSidebarProps {
+  pages: CustomPage[];
   leftMode: "elements" | "inspector" | "page";
   inspectorTab: "content" | "style" | "advanced";
   widgetSearch: string;
@@ -35,6 +37,7 @@ interface BuilderSidebarProps {
 }
 
 export function BuilderSidebar({
+  pages,
   leftMode,
   inspectorTab,
   widgetSearch,
@@ -291,6 +294,25 @@ export function BuilderSidebar({
                               placeholder="/seva/abhishek"
                               className="mt-1 text-xs font-mono"
                             />
+                            <select
+                              value=""
+                              onChange={(e) => {
+                                if (e.target.value) {
+                                  onUpdateBlock(selectedBlock.id, { ctaUrl: e.target.value });
+                                }
+                              }}
+                              className="mt-1 w-full rounded border border-input bg-card px-2 py-1 text-[11px] text-maroon"
+                            >
+                              <option value="">Link to Website / Blog / Seva page...</option>
+                              {pages.map((pg) => {
+                                const url = getPagePublicUrl(pg);
+                                return (
+                                  <option key={pg.id} value={url}>
+                                    {pg.title} ({url})
+                                  </option>
+                                );
+                              })}
+                            </select>
                           </label>
                         </div>
                       </div>
@@ -482,9 +504,42 @@ export function BuilderSidebar({
                       </div>
                     )}
 
+                    {selectedBlock.type === "cta" && (
+                      <label className="block text-xs font-semibold text-maroon">
+                        Button Link URL
+                        <Input
+                          value={selectedBlock.secondary || ""}
+                          onChange={(e) =>
+                            onUpdateBlock(selectedBlock.id, { secondary: e.target.value })
+                          }
+                          placeholder="/seva/donation"
+                          className="mt-1 text-xs font-mono"
+                        />
+                        <select
+                          value=""
+                          onChange={(e) => {
+                            if (e.target.value) {
+                              onUpdateBlock(selectedBlock.id, { secondary: e.target.value });
+                            }
+                          }}
+                          className="mt-1.5 w-full rounded border border-input bg-card px-2 py-1.5 text-[11px] text-maroon"
+                        >
+                          <option value="">Quick pick Website / Blog / Seva page...</option>
+                          {pages.map((pg) => {
+                            const url = getPagePublicUrl(pg);
+                            return (
+                              <option key={pg.id} value={url}>
+                                {pg.title} ({url})
+                              </option>
+                            );
+                          })}
+                        </select>
+                      </label>
+                    )}
+
                     {(selectedBlock.type === "columns" ||
                       selectedBlock.type === "columns3" ||
-                      selectedBlock.type === "cards" ||
+                      (selectedBlock.type === "cards" && !(selectedBlock.items && selectedBlock.items.length > 0)) ||
                       selectedBlock.type === "stats") && (
                       <div className="space-y-2.5">
                         <label className="block text-xs font-semibold text-maroon">
@@ -562,12 +617,17 @@ export function BuilderSidebar({
                       </div>
                     )}
 
-                    {selectedBlock.type === "accordion" && (
+                    {(selectedBlock.type === "accordion" ||
+                      (selectedBlock.type === "cards" &&
+                        selectedBlock.items &&
+                        selectedBlock.items.length > 0)) && (
                       <div className="space-y-2.5">
                         {(selectedBlock.items || []).map((item, i) => (
                           <div key={i} className="rounded border border-border bg-card p-2 space-y-1.5">
                             <div className="flex items-center justify-between">
-                              <span className="text-[10px] font-bold text-primary">FAQ #{i + 1}</span>
+                              <span className="text-[10px] font-bold text-primary">
+                                {selectedBlock.type === "cards" ? `Card #${i + 1}` : `FAQ #${i + 1}`}
+                              </span>
                               <button
                                 type="button"
                                 onClick={() =>
@@ -588,7 +648,7 @@ export function BuilderSidebar({
                                 onUpdateBlock(selectedBlock.id, { items: next });
                               }}
                               className="h-7 text-xs"
-                              placeholder="Question"
+                              placeholder={selectedBlock.type === "cards" ? "Card Title" : "Question"}
                             />
                             <textarea
                               rows={2}
@@ -599,8 +659,29 @@ export function BuilderSidebar({
                                 onUpdateBlock(selectedBlock.id, { items: next });
                               }}
                               className="w-full rounded border border-input bg-background px-2 py-1 text-xs"
-                              placeholder="Answer"
+                              placeholder={selectedBlock.type === "cards" ? "Card Description" : "Answer"}
                             />
+                            {selectedBlock.type === "cards" && (
+                              <select
+                                value={item.url || ""}
+                                onChange={(e) => {
+                                  const next = [...(selectedBlock.items || [])];
+                                  next[i] = { ...next[i], url: e.target.value };
+                                  onUpdateBlock(selectedBlock.id, { items: next });
+                                }}
+                                className="w-full rounded border border-input bg-background px-2 py-1 text-[11px] text-maroon"
+                              >
+                                <option value="">Default / No custom link</option>
+                                {pages.map((pg) => {
+                                  const url = getPagePublicUrl(pg);
+                                  return (
+                                    <option key={pg.id} value={url}>
+                                      Link to: {pg.title} ({url})
+                                    </option>
+                                  );
+                                })}
+                              </select>
+                            )}
                           </div>
                         ))}
                         <Button
@@ -611,13 +692,15 @@ export function BuilderSidebar({
                             onUpdateBlock(selectedBlock.id, {
                               items: [
                                 ...(selectedBlock.items || []),
-                                { title: "New Question", body: "Answer details..." },
+                                selectedBlock.type === "cards"
+                                  ? { title: "New Card", body: "Card description...", url: "/seva/donation" }
+                                  : { title: "New Question", body: "Answer details..." },
                               ],
                             })
                           }
                           className="w-full h-7 text-xs"
                         >
-                          + Add FAQ Item
+                          {selectedBlock.type === "cards" ? "+ Add Card Item" : "+ Add FAQ Item"}
                         </Button>
                       </div>
                     )}

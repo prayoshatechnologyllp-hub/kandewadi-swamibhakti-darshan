@@ -282,6 +282,7 @@ export function WebsiteBuilder({
 
       <div className="grid lg:grid-cols-12 min-h-[700px]">
         <BuilderSidebar
+          pages={pages}
           leftMode={leftMode}
           inspectorTab={inspectorTab}
           widgetSearch={widgetSearch}
