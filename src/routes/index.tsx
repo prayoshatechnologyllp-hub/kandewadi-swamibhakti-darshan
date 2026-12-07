@@ -1,7 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/SiteLayout";
 import { BlockPreview } from "@/features/builder/components/BlockPreview";
-import { useAdminStore } from "@/lib/adminStore";
+import { useAdminStore, parseVideoSource } from "@/lib/adminStore";
+
+function formatUtsavBadge(dateStr: string): { day: string; month: string } {
+  const parsed = new Date(dateStr);
+  if (!Number.isNaN(parsed.getTime())) {
+    return {
+      day: String(parsed.getDate()).padStart(2, "0"),
+      month: parsed.toLocaleDateString("en-US", { month: "short" }).toUpperCase(),
+    };
+  }
+  const parts = dateStr.trim().split(/[\s-]+/);
+  return {
+    day: parts[0]?.slice(0, 2) || "--",
+    month: (parts[1] || "UTS").slice(0, 3).toUpperCase(),
+  };
+}
 import heroAltar from "@/assets/altar-lotus-hall.jpg";
 import templeExterior from "@/assets/temple-exterior-facade.jpg";
 import aartiHall from "@/assets/prayer-hall-aarti.jpg";
@@ -112,7 +127,7 @@ const cards = [
 ];
 
 function Index() {
-  const { state } = useAdminStore();
+  const { state, hydrated } = useAdminStore();
   const [activeYoutubeVideo, setActiveYoutubeVideo] = useState<{
     t: string;
     d: string;
@@ -120,45 +135,55 @@ function Index() {
   } | null>(null);
 
   const customHome = state.customPages.find(
-    (p) => (p.id === "site-home" || p.routePath === "/") && p.customized && p.status === "Published"
+    (p) => (p.id === "site-home" || p.routePath === "/") && p.status === "Published"
   );
+  const heroBlk = customHome?.customized
+    ? customHome.blocks.find((b) => b.type === "hero")
+    : undefined;
+  const aboutBlk = customHome?.customized
+    ? customHome.blocks.find((b) => b.type === "image-text")
+    : undefined;
+  const extraHomeBlocks = customHome?.customized
+    ? customHome.blocks.filter(
+        (b) =>
+          b.id !== heroBlk?.id &&
+          b.id !== aboutBlk?.id &&
+          !b.id.startsWith("site-home-blk-")
+      )
+    : [];
 
-  if (customHome && customHome.blocks.length > 0) {
-    return (
-      <SiteLayout>
-        <div className="mx-auto max-w-6xl xl:max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-          {customHome.blocks.map((blk) =>
-            blk.type === "cta" ? (
-              <div
-                key={blk.id}
-                className={`flex ${
-                  blk.align === "center"
-                    ? "justify-center"
-                    : blk.align === "right"
-                    ? "justify-end"
-                    : "justify-start"
-                }`}
-              >
-                <a href={blk.secondary || "/seva/donation"} className="btn-saffron text-sm">
-                  {blk.content}
-                </a>
-              </div>
-            ) : (
-              <BlockPreview key={blk.id} blk={blk} />
-            )
-          )}
-        </div>
-      </SiteLayout>
-    );
-  }
+  const liveUtsavs = state.utsavs.slice(0, 4).map((u) => {
+    const badge = formatUtsavBadge(u.date);
+    return {
+      date: badge.day,
+      month: badge.month,
+      title: u.name,
+      subtitle: `${u.tithi} • ${u.type}`,
+      time: u.timing,
+      link: "/utsav/calendar",
+    };
+  });
+
+  const dbGalleryImages = (state.mediaItems || []).filter((m) => m.kind === "image").slice(0, 3);
+  const dbGalleryVideos = (state.mediaItems || []).filter((m) => m.kind === "video").slice(0, 3);
+
+  const heroTitle = heroBlk?.content || "Shree Akkalkot Swami Samarth Math";
+  const heroSubtitle = heroBlk?.secondary || "Khadilkar Road / Kandewadi, Girgaum, Mumbai – 400004";
+  const heroImage = heroBlk?.imageUrl || heroAltar;
+
+  const aboutTitle = aboutBlk?.content || "About the Math";
+  const aboutText = aboutBlk?.secondary;
+  const aboutImage = aboutBlk?.imageUrl || templeExterior;
+  const aboutCtaText = aboutBlk?.ctaText || "Read History";
+  const aboutCtaUrl = aboutBlk?.ctaUrl || "/about/history";
 
   return (
     <SiteLayout>
       {/* Mobile-Friendly Hero Section */}
       <section className="relative min-h-[75vh] sm:min-h-[80vh] flex items-center justify-center overflow-hidden">
         <img
-          src={heroAltar}
-          alt="Shree Swami Samarth Maharaj sanctum shrine"
+          src={heroImage}
+          alt={heroTitle}
           width={1600}
           height={912}
           className="absolute inset-0 h-full w-full object-cover"
@@ -166,13 +191,13 @@ function Index() {
         <div className="absolute inset-0 bg-hero-overlay" />
         <div className="relative z-10 mx-auto flex flex-col items-center justify-center px-4 py-16 text-center max-w-4xl">
           <p className="text-xs sm:text-base md:text-lg text-gold font-medium tracking-wide">
-            ॥ श्री स्वामी समर्थ ॥ &nbsp; भिऊ नकोस, मी तुझ्या पाठीशी आहे
+            {state.settings.topBannerText}
           </p>
           <h1 className="mt-2 font-display text-2xl sm:text-4xl md:text-6xl font-bold text-gold-foreground leading-tight sm:leading-snug">
-            Shree Akkalkot Swami Samarth Math
+            {heroTitle}
           </h1>
           <p className="mt-2 sm:mt-3 text-xs sm:text-sm md:text-base text-gold-foreground/90 font-medium max-w-xl mx-auto">
-            Khadilkar Road / Kandewadi, Girgaum, Mumbai – 400004
+            {heroSubtitle}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-2.5 sm:gap-3">
             <Link to="/utsav/calendar" className="btn-saffron text-xs sm:text-sm px-4 sm:px-6 py-2.5">
@@ -219,20 +244,28 @@ function Index() {
             <span className="h-[1.5px] w-6 bg-primary" />
             <span className="text-xs font-semibold tracking-widest text-primary uppercase">SACRED HERITAGE</span>
           </div>
-          <h2 className="mt-2 font-display text-2xl sm:text-3xl md:text-4xl text-maroon">About the Math</h2>
+          <h2 className="mt-2 font-display text-2xl sm:text-3xl md:text-4xl text-maroon">{aboutTitle}</h2>
           <div className="divider mt-3" />
-          <p className="mt-4 sm:mt-5 leading-relaxed text-foreground/85 text-xs sm:text-sm md:text-base">
-            Consecrated on <strong>8th October 1898</strong> on Khadilkar Road, Girgaum, the Math has served as a beacon of solace, peace, and divine blessings for over 125 years. The holy Padukas of Shree Swami Samarth Maharaj are worshipped daily with sacred Vedic rituals, akhand naam jap, and regular Thursday Palkhi Sohala.
-          </p>
-          <p className="mt-3 leading-relaxed text-foreground/80 text-xs sm:text-sm">
-            On 9th May 1907, the sacred vastu was formally entrusted to the Board of Trustees, sustaining a timeless legacy of selfless Annadan, community seva, and spiritual upliftment.
-          </p>
+          {aboutText ? (
+            <p className="mt-4 sm:mt-5 leading-relaxed text-foreground/85 text-xs sm:text-sm md:text-base">
+              {aboutText}
+            </p>
+          ) : (
+            <>
+              <p className="mt-4 sm:mt-5 leading-relaxed text-foreground/85 text-xs sm:text-sm md:text-base">
+                Consecrated on <strong>8th October 1898</strong> on Khadilkar Road, Girgaum, the Math has served as a beacon of solace, peace, and divine blessings for over 125 years. The holy Padukas of Shree Swami Samarth Maharaj are worshipped daily with sacred Vedic rituals, akhand naam jap, and regular Thursday Palkhi Sohala.
+              </p>
+              <p className="mt-3 leading-relaxed text-foreground/80 text-xs sm:text-sm">
+                On 9th May 1907, the sacred vastu was formally entrusted to the Board of Trustees, sustaining a timeless legacy of selfless Annadan, community seva, and spiritual upliftment.
+              </p>
+            </>
+          )}
           <div className="mt-5 sm:mt-6 flex gap-3">
-            <Link to="/about/history" className="btn-saffron text-xs sm:text-sm">Read History</Link>
+            <a href={aboutCtaUrl} className="btn-saffron text-xs sm:text-sm">{aboutCtaText}</a>
           </div>
         </div>
         <div className="overflow-hidden rounded-md border-4 sm:border-8 border-card shadow-temple">
-          <img src={templeExterior} alt="Math entrance on Khadilkar Road, Girgaum" loading="lazy" width={1200} height={800} className="w-full aspect-[4/3] object-cover transition duration-700 hover:scale-105" />
+          <img src={aboutImage} alt="Math entrance on Khadilkar Road, Girgaum" loading="lazy" width={1200} height={800} className="w-full aspect-[4/3] object-cover transition duration-700 hover:scale-105" />
         </div>
       </section>
 
@@ -322,46 +355,81 @@ function Index() {
             </div>
           </div>
 
-          {/* Right Column - Events List */}
+          {/* Right Column - Events List (linked to Admin Utsavs when available) */}
           <div className="border-t border-[#872D28] lg:col-span-7">
-            {upcomingUtsavs.map((event, idx) => (
-              <Link
-                key={idx}
-                to={event.link}
-                className="group flex items-center justify-between gap-4 border-b border-[#872D28] py-6 px-2 sm:px-3 transition hover:bg-[#70211D]/40 rounded-sm"
-              >
-                <div className="flex items-center gap-5 sm:gap-6">
-                  {/* Date badge */}
-                  <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded border border-[#8E322D] bg-[#581714]/60 text-center sm:h-20 sm:w-20">
-                    <span className="font-display text-2xl font-light text-[#FAF5ED] leading-none sm:text-3xl">
-                      {event.date}
-                    </span>
-                    <span className="mt-1 text-[10px] font-bold tracking-widest text-[#E6B15C] sm:text-xs">
-                      {event.month}
-                    </span>
-                  </div>
-
-                  {/* Info */}
-                  <div>
-                    <h3 className="font-display text-lg font-medium text-[#FAF5ED] transition group-hover:text-[#E8C59A] sm:text-xl">
-                      {event.title}
-                    </h3>
-                    <p className="mt-1 text-xs text-[#DEC2AE] sm:text-sm">
-                      {event.subtitle}
-                    </p>
-                    <div className="mt-2 flex items-center gap-1.5 text-xs text-[#E6B15C]">
-                      <Clock className="h-3.5 w-3.5" />
-                      <span>{event.time}</span>
+            {liveUtsavs.length > 0 ? (
+              liveUtsavs.map((event, idx) => (
+                <Link
+                  key={idx}
+                  to={event.link}
+                  className="group flex items-center justify-between gap-4 border-b border-[#872D28] py-6 px-2 sm:px-3 transition hover:bg-[#70211D]/40 rounded-sm"
+                >
+                  <div className="flex items-center gap-5 sm:gap-6">
+                    <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded border border-[#8E322D] bg-[#581714]/60 text-center sm:h-20 sm:w-20">
+                      <span className="font-display text-2xl font-light text-[#FAF5ED] leading-none sm:text-3xl">
+                        {event.date}
+                      </span>
+                      <span className="mt-1 text-[10px] font-bold tracking-widest text-[#E6B15C] sm:text-xs">
+                        {event.month}
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-display text-lg font-medium text-[#FAF5ED] transition group-hover:text-[#E8C59A] sm:text-xl">
+                        {event.title}
+                      </h3>
+                      <p className="mt-1 text-xs text-[#DEC2AE] sm:text-sm">{event.subtitle}</p>
+                      <div className="mt-2 flex items-center gap-1.5 text-xs text-[#E6B15C]">
+                        <Clock className="h-3.5 w-3.5" />
+                        <span>{event.time}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-
-                {/* Arrow */}
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8E322D] text-[#FAF5ED] transition group-hover:border-[#E8C59A] group-hover:bg-[#E8C59A] group-hover:text-[#631B17]">
-                  <ArrowRight className="h-4 w-4" />
-                </div>
-              </Link>
-            ))}
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8E322D] text-[#FAF5ED] transition group-hover:border-[#E8C59A] group-hover:bg-[#E8C59A] group-hover:text-[#631B17]">
+                    <ArrowRight className="h-4 w-4" />
+                  </div>
+                </Link>
+              ))
+            ) : hydrated ? (
+              <div className="py-10 text-center text-sm text-[#DEC2AE]">
+                No upcoming utsavs scheduled in the database yet. Add celebrations in{" "}
+                <Link to="/admin" className="underline text-[#E6B15C]">
+                  Admin → Utsav Calendar
+                </Link>
+                .
+              </div>
+            ) : (
+              upcomingUtsavs.map((event, idx) => (
+                <Link
+                  key={idx}
+                  to={event.link}
+                  className="group flex items-center justify-between gap-4 border-b border-[#872D28] py-6 px-2 sm:px-3 transition hover:bg-[#70211D]/40 rounded-sm"
+                >
+                  <div className="flex items-center gap-5 sm:gap-6">
+                    <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded border border-[#8E322D] bg-[#581714]/60 text-center sm:h-20 sm:w-20">
+                      <span className="font-display text-2xl font-light text-[#FAF5ED] leading-none sm:text-3xl">
+                        {event.date}
+                      </span>
+                      <span className="mt-1 text-[10px] font-bold tracking-widest text-[#E6B15C] sm:text-xs">
+                        {event.month}
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-display text-lg font-medium text-[#FAF5ED] transition group-hover:text-[#E8C59A] sm:text-xl">
+                        {event.title}
+                      </h3>
+                      <p className="mt-1 text-xs text-[#DEC2AE] sm:text-sm">{event.subtitle}</p>
+                      <div className="mt-2 flex items-center gap-1.5 text-xs text-[#E6B15C]">
+                        <Clock className="h-3.5 w-3.5" />
+                        <span>{event.time}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8E322D] text-[#FAF5ED] transition group-hover:border-[#E8C59A] group-hover:bg-[#E8C59A] group-hover:text-[#631B17]">
+                    <ArrowRight className="h-4 w-4" />
+                  </div>
+                </Link>
+              ))
+            )}
           </div>
         </div>
       </section>
@@ -501,7 +569,15 @@ function Index() {
           </div>
 
           <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {videos.map((v) => (
+            {(dbGalleryVideos.length > 0
+              ? dbGalleryVideos.map((m, idx) => ({
+                  img: videos[idx % videos.length].img,
+                  t: m.title,
+                  d: m.category || "Utsav Video",
+                  youtubeId: parseVideoSource(m.url).src.split("/embed/")[1]?.split("?")[0] || m.url,
+                }))
+              : videos
+            ).map((v) => (
               <div
                 key={v.t}
                 onClick={() => setActiveYoutubeVideo(v)}
@@ -537,6 +613,31 @@ function Index() {
           </div>
         </div>
       </section>
+
+      {extraHomeBlocks.length > 0 && (
+        <section className="mx-auto mt-14 max-w-6xl px-4 space-y-6">
+          {extraHomeBlocks.map((blk) =>
+            blk.type === "cta" ? (
+              <div
+                key={blk.id}
+                className={`flex ${
+                  blk.align === "center"
+                    ? "justify-center"
+                    : blk.align === "right"
+                    ? "justify-end"
+                    : "justify-start"
+                }`}
+              >
+                <a href={blk.secondary || "/seva/donation"} className="btn-saffron text-sm">
+                  {blk.content}
+                </a>
+              </div>
+            ) : (
+              <BlockPreview key={blk.id} blk={blk} />
+            )
+          )}
+        </section>
+      )}
 
       {/* YouTube Pop up Player Modal */}
       {activeYoutubeVideo && (

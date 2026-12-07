@@ -91,13 +91,6 @@ const STANDALONE_PAGES: CustomPage[] = [
         radius: "xl",
       },
       {
-        id: "site-home-blk-7",
-        type: "video",
-        content: "Thursday Palkhi Sohala & Chanting",
-        secondary: "Weekly 7:30 PM",
-        videoId: "W4i2B6QvO8g",
-      },
-      {
         id: "site-home-blk-8",
         type: "cta",
         content: "Donate / Book Online Seva",
@@ -193,9 +186,16 @@ export const BUILTIN_WEBSITE_PAGES: CustomPage[] = [...STANDALONE_PAGES, ...SECT
 export function mergeBuiltinPages(existing: CustomPage[] | undefined): CustomPage[] {
   const current = Array.isArray(existing) ? existing : [];
   const builtinHome = BUILTIN_WEBSITE_PAGES.find((p) => p.id === "site-home");
-  const refreshed = current.map((p) =>
-    p.id === "site-home" && !p.customized && builtinHome ? { ...builtinHome } : p
-  );
+  const refreshed = current.map((p) => {
+    if (p.id === "site-home" && builtinHome) {
+      if (!p.customized) return { ...builtinHome };
+      return {
+        ...p,
+        blocks: p.blocks.filter((b) => !(b.id === "site-home-blk-7" && b.videoId === "W4i2B6QvO8g")),
+      };
+    }
+    return p;
+  });
 
   const existingIds = new Set(refreshed.map((p) => p.id));
   const existingRoutes = new Set(refreshed.map((p) => p.routePath).filter(Boolean));
