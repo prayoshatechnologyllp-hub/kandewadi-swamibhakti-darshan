@@ -96,6 +96,22 @@ export interface AdminUser {
   lastActive: string;
 }
 
+export interface SevaTypeItem {
+  id: string;
+  name: string;
+  amount: number;
+  active: boolean;
+}
+
+export const DEFAULT_SEVA_TYPES: SevaTypeItem[] = [
+  { id: "SEV-T1", name: "Panchamrut Abhishek Seva", amount: 501, active: true },
+  { id: "SEV-T2", name: "Rudra Abhishek with Bilvapatra", amount: 1100, active: true },
+  { id: "SEV-T3", name: "Maha Abhishek (Thursday / Prakat Din)", amount: 2100, active: true },
+  { id: "SEV-T4", name: "Laghurudra Anushthan", amount: 5100, active: true },
+  { id: "SEV-T5", name: "Nitya Annadan Seva", amount: 1100, active: true },
+  { id: "SEV-T6", name: "Thursday Palkhi Seva", amount: 1500, active: true },
+];
+
 export interface SevaBooking {
   id: string;
   devotee: string;
@@ -254,6 +270,7 @@ export interface AdminStoreState {
   currentRole: AdminRole;
   roles: RoleDefinition[];
   adminUsers: AdminUser[];
+  sevaTypes: SevaTypeItem[];
   bookings: SevaBooking[];
   donations: DonationRecord[];
   devotees: DevoteeRecord[];
@@ -278,6 +295,7 @@ export const defaultAdminState: AdminStoreState = {
     },
   ],
   bookings: [],
+  sevaTypes: DEFAULT_SEVA_TYPES,
   donations: [],
   devotees: [],
   utsavs: [],
@@ -354,6 +372,10 @@ export function useAdminStore() {
           const merged: AdminStoreState = {
             ...defaultAdminState,
             ...payload.data,
+            sevaTypes:
+              Array.isArray(payload.data.sevaTypes) && payload.data.sevaTypes.length > 0
+                ? payload.data.sevaTypes
+                : DEFAULT_SEVA_TYPES,
             customPages: mergeBuiltinPages(payload.data.customPages),
             settings: {
               ...defaultAdminState.settings,

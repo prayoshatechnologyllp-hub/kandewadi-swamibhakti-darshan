@@ -15,9 +15,11 @@ import { Input } from "@/components/ui/input";
 import {
   ALL_PERMISSIONS,
   AdminRole,
+  DEFAULT_SEVA_TYPES,
   DonationRecord,
   Permission,
   RoleDefinition,
+  SevaTypeItem,
   UtsavItem,
   readImageFileAsDataUrl,
 } from "@/lib/adminStore";
@@ -29,6 +31,7 @@ interface NewEntryModalProps {
   initialType: "seva" | "donation";
   initialSevaOrFund: string;
   initialAmount: string;
+  sevaTypes?: SevaTypeItem[];
   panThreshold: number;
   siteName: string;
   logoUrl?: string | undefined;
@@ -49,12 +52,14 @@ export function NewEntryModal({
   initialType,
   initialSevaOrFund,
   initialAmount,
+  sevaTypes = DEFAULT_SEVA_TYPES,
   panThreshold,
   siteName,
   logoUrl,
   onOpenChange,
   onSubmit,
 }: NewEntryModalProps) {
+  const activeSevaTypes = sevaTypes.filter((s) => s.active);
   const [entryType, setEntryType] = useState<"seva" | "donation">(initialType);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -220,16 +225,22 @@ export function NewEntryModal({
               {entryType === "seva" ? "Seva Type" : "Trust Fund"}
               <select
                 value={sevaOrFund}
-                onChange={(e) => setSevaOrFund(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSevaOrFund(val);
+                  if (entryType === "seva") {
+                    const matched = activeSevaTypes.find((s) => s.name === val);
+                    if (matched) setAmount(String(matched.amount));
+                  }
+                }}
                 className="mt-1 w-full rounded-md border border-input bg-background px-2.5 py-2 text-xs"
               >
                 {entryType === "seva" ? (
-                  <>
-                    <option>Panchamrut Abhishek</option>
-                    <option>Laghurudra Anushthan</option>
-                    <option>Nitya Annadan Seva</option>
-                    <option>Thursday Palkhi Seva</option>
-                  </>
+                  activeSevaTypes.map((st) => (
+                    <option key={st.id} value={st.name}>
+                      {st.name} (₹{st.amount})
+                    </option>
+                  ))
                 ) : (
                   <>
                     <option>Nitya Annadan</option>

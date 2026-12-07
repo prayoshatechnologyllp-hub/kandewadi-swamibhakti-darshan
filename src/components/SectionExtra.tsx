@@ -1021,8 +1021,12 @@ export function SectionExtra({ section, slug }: { section: string; slug: string 
             onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
-              const sevaRaw = String(fd.get("sevaType") || "Panchamrut Abhishek Seva — ₹501");
-              const amount = sevaRaw.includes("2,100") ? 2100 : sevaRaw.includes("1,100") ? 1100 : 501;
+              const activeSevas = (state.sevaTypes || []).filter((s) => s.active);
+              const selectedName = String(
+                fd.get("sevaType") || activeSevas[0]?.name || "Panchamrut Abhishek Seva"
+              );
+              const matchedSeva = activeSevas.find((s) => s.name === selectedName);
+              const amount = matchedSeva?.amount || 501;
               updateState((prev) => ({
                 ...prev,
                 bookings: [
@@ -1031,7 +1035,7 @@ export function SectionExtra({ section, slug }: { section: string; slug: string 
                     devotee: String(fd.get("devotee") || "Shree Devotee").trim(),
                     phone: String(fd.get("phone") || "+91 98000 00000").trim(),
                     gotra: String(fd.get("gotra") || "Kashyap").trim(),
-                    sevaType: sevaRaw.split("—")[0]?.trim() || "Panchamrut Abhishek",
+                    sevaType: selectedName,
                     date: String(fd.get("date") || new Date().toISOString().slice(0, 10)),
                     slot: "7:00 AM",
                     amount,
@@ -1046,11 +1050,15 @@ export function SectionExtra({ section, slug }: { section: string; slug: string 
             className="md:col-span-7 grid gap-4 rounded-md border-t-4 border-gold bg-card p-6 shadow-temple md:grid-cols-2"
           >
             <label className="text-sm text-maroon md:col-span-2">
-              Select Abhishek Type *
+              Select Abhishek / Seva Type *
               <select name="sevaType" className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground">
-                <option>Panchamrut Abhishek Seva — ₹501</option>
-                <option>Rudra Abhishek with Bilvapatra — ₹1,100</option>
-                <option>Maha Abhishek on Thursday / Prakat Din — ₹2,100</option>
+                {(state.sevaTypes || [])
+                  .filter((s) => s.active)
+                  .map((st) => (
+                    <option key={st.id} value={st.name}>
+                      {st.name} — ₹{st.amount.toLocaleString("en-IN")}
+                    </option>
+                  ))}
               </select>
             </label>
             <label className="text-sm text-maroon">Yajaman / Devotee Name *<input name="devotee" required className="mt-1 w-full rounded border border-input bg-background px-3 py-2 text-foreground" /></label>

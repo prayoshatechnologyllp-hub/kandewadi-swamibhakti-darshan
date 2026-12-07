@@ -720,10 +720,34 @@ export function AdminDashboard() {
           {activeTab === "seva" && (
             <SevaBookingsTab
               bookings={filteredBookings}
+              sevaTypes={state.sevaTypes || []}
               bookingFilter={bookingFilter}
               onFilterChange={setBookingFilter}
               onUpdateStatus={handleUpdateBookingStatus}
               onDelete={handleDeleteBooking}
+              onAddSevaType={({ name, amount }) =>
+                updateState((prev) => ({
+                  ...prev,
+                  sevaTypes: [
+                    ...(prev.sevaTypes || []),
+                    { id: `SEV-T${Date.now().toString().slice(-4)}`, name, amount, active: true },
+                  ],
+                }))
+              }
+              onToggleSevaType={(id) =>
+                updateState((prev) => ({
+                  ...prev,
+                  sevaTypes: (prev.sevaTypes || []).map((s) =>
+                    s.id === id ? { ...s, active: !s.active } : s
+                  ),
+                }))
+              }
+              onDeleteSevaType={(id) =>
+                updateState((prev) => ({
+                  ...prev,
+                  sevaTypes: (prev.sevaTypes || []).filter((s) => s.id !== id),
+                }))
+              }
               canDelete={can("delete_seva")}
             />
           )}
@@ -822,6 +846,7 @@ export function AdminDashboard() {
         initialType={newEntryDefaults.type}
         initialSevaOrFund={newEntryDefaults.sevaOrFund}
         initialAmount={newEntryDefaults.amount}
+        sevaTypes={state.sevaTypes}
         onOpenChange={setNewEntryOpen}
         onSubmit={handleCreateEntry}
       />

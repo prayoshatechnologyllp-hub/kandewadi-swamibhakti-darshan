@@ -1,6 +1,7 @@
-import React from "react";
-import { Trash2 } from "lucide-react";
+import React, { useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Card,
   CardContent,
@@ -16,28 +17,114 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { SevaBooking } from "@/lib/adminStore";
+import { SevaBooking, SevaTypeItem } from "@/lib/adminStore";
 import { StatusBadge } from "@/features/admin/components/StatusBadge";
 
 interface SevaBookingsTabProps {
   bookings: SevaBooking[];
+  sevaTypes: SevaTypeItem[];
   bookingFilter: "All" | "Pending" | "Confirmed" | "Completed";
   onFilterChange: (filter: "All" | "Pending" | "Confirmed" | "Completed") => void;
   onUpdateStatus: (id: string, status: SevaBooking["status"]) => void;
   onDelete: (id: string) => void;
+  onAddSevaType: (item: { name: string; amount: number }) => void;
+  onToggleSevaType: (id: string) => void;
+  onDeleteSevaType: (id: string) => void;
   canDelete: boolean;
 }
 
 export function SevaBookingsTab({
   bookings,
+  sevaTypes,
   bookingFilter,
   onFilterChange,
   onUpdateStatus,
   onDelete,
+  onAddSevaType,
+  onToggleSevaType,
+  onDeleteSevaType,
   canDelete,
 }: SevaBookingsTabProps) {
+  const [newSevaName, setNewSevaName] = useState("");
+  const [newSevaAmount, setNewSevaAmount] = useState("501");
+
+  const handleAddSeva = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = newSevaName.trim();
+    const amt = Number(newSevaAmount) || 501;
+    if (!clean) return;
+    onAddSevaType({ name: clean, amount: amt });
+    setNewSevaName("");
+    setNewSevaAmount("501");
+  };
+
   return (
-    <Card className="rounded-xl border-border/80 shadow-xs">
+    <div className="space-y-4">
+      <Card className="rounded-xl border-border/80 shadow-xs">
+        <CardHeader className="pb-3 border-b border-border/60">
+          <CardTitle className="font-display text-base text-maroon">
+            Seva Types (Synced with Online Forms & Quick Entry)
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Add or manage seva options shown in /seva/abhishek and Admin Quick Entry
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="pt-4 space-y-3">
+          <form onSubmit={handleAddSeva} className="flex flex-wrap items-center gap-2">
+            <Input
+              value={newSevaName}
+              onChange={(e) => setNewSevaName(e.target.value)}
+              placeholder="New Seva Type name (e.g. Satyanarayan Puja)"
+              className="h-8 text-xs flex-1 min-w-[200px]"
+            />
+            <Input
+              type="number"
+              min={1}
+              value={newSevaAmount}
+              onChange={(e) => setNewSevaAmount(e.target.value)}
+              placeholder="Amount ₹"
+              className="h-8 text-xs w-28"
+            />
+            <Button type="submit" size="sm" className="h-8 bg-gradient-saffron text-white text-xs">
+              <Plus className="h-3.5 w-3.5 mr-1" /> Add Seva Type
+            </Button>
+          </form>
+
+          <div className="flex flex-wrap gap-2">
+            {sevaTypes.map((st) => (
+              <div
+                key={st.id}
+                className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
+                  st.active
+                    ? "border-gold/60 bg-secondary/50 text-maroon"
+                    : "border-border bg-background text-muted-foreground opacity-60"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => onToggleSevaType(st.id)}
+                  title="Click to enable/disable in forms"
+                  className="font-semibold hover:underline cursor-pointer"
+                >
+                  {st.name} — ₹{st.amount.toLocaleString("en-IN")}
+                </button>
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => onDeleteSevaType(st.id)}
+                    title="Delete seva type"
+                    className="text-destructive hover:opacity-80"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="rounded-xl border-border/80 shadow-xs">
       <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60">
         <div>
           <CardTitle className="font-display text-lg text-maroon">All Seva Bookings</CardTitle>
@@ -131,5 +218,6 @@ export function SevaBookingsTab({
         </Table>
       </CardContent>
     </Card>
+    </div>
   );
 }
