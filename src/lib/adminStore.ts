@@ -119,6 +119,101 @@ export const DEFAULT_DONATION_FUNDS: SevaTypeItem[] = [
   { id: "FND-T4", name: "General Donation", amount: 501, active: true },
 ];
 
+export interface NavSubLink {
+  id: string;
+  label: string;
+  url: string;
+  visible: boolean;
+}
+
+export interface NavMenuItem {
+  id: string;
+  label: string;
+  url: string;
+  disabled?: boolean;
+  visible: boolean;
+  children?: NavSubLink[];
+}
+
+export interface FooterLinkItem {
+  id: string;
+  label: string;
+  url: string;
+  disabled?: boolean;
+  visible: boolean;
+}
+
+export const DEFAULT_NAV_MENU: NavMenuItem[] = [
+  { id: "nav-home", label: "Home", url: "/", visible: true },
+  {
+    id: "nav-about",
+    label: "About Math",
+    url: "/about/history",
+    visible: true,
+    children: [
+      { id: "nav-about-history", label: "History of Math", url: "/about/history", visible: true },
+      { id: "nav-about-founder", label: "Founder Trustee", url: "/about/founder", visible: true },
+      { id: "nav-about-trustees", label: "Present Trustees", url: "/about/trustees", visible: true },
+      { id: "nav-about-social", label: "Social Activities", url: "/about/social-activities", visible: true },
+      { id: "nav-about-dos", label: "Does & Donts", url: "/about/dos-and-donts", visible: true },
+    ],
+  },
+  { id: "nav-edarshan", label: "eDarshan", url: "/edarshan", disabled: true, visible: true },
+  {
+    id: "nav-seva",
+    label: "Online Seva",
+    url: "/seva/registration",
+    visible: true,
+    children: [
+      { id: "nav-seva-reg", label: "Registration", url: "/seva/registration", visible: true },
+      { id: "nav-seva-signin", label: "Sign In", url: "/seva/sign-in", visible: true },
+      { id: "nav-seva-donation", label: "Donation", url: "/seva/donation", visible: true },
+      { id: "nav-seva-abhishek", label: "Abhishek", url: "/seva/abhishek", visible: true },
+      { id: "nav-seva-laghu", label: "Laghurudra", url: "/seva/laghurudra", visible: true },
+      { id: "nav-seva-annadan", label: "Nitya Annadan Seva", url: "/seva/annadan", visible: true },
+      { id: "nav-seva-goshala", label: "Gau Seva (Goshala)", url: "/seva/goshala", visible: true },
+      { id: "nav-seva-jeernodhar", label: "Math Jeernodhar", url: "/seva/jeernodhar", visible: true },
+    ],
+  },
+  {
+    id: "nav-utsav",
+    label: "Math Utsav",
+    url: "/utsav/calendar",
+    visible: true,
+    children: [
+      { id: "nav-utsav-cal", label: "Utsav Calendar", url: "/utsav/calendar", visible: true },
+    ],
+  },
+  { id: "nav-appeal", label: "An Appeal", url: "/appeal", disabled: true, visible: true },
+  {
+    id: "nav-gallery",
+    label: "Gallery",
+    url: "/gallery/utsav-photos",
+    visible: true,
+    children: [
+      { id: "nav-gal-photos", label: "Utsav Photos", url: "/gallery/utsav-photos", visible: true },
+      { id: "nav-gal-videos", label: "Utsav Videos", url: "/gallery/utsav-videos", visible: true },
+      { id: "nav-gal-wall", label: "Swami Wallpapers", url: "/gallery/swami-wallpapers", visible: true },
+      { id: "nav-gal-deities", label: "Other Deities", url: "/gallery/other-deities", visible: true },
+    ],
+  },
+  { id: "nav-contact", label: "Contact Us", url: "/contact", visible: true },
+];
+
+export const DEFAULT_FOOTER_QUICK_LINKS: FooterLinkItem[] = [
+  { id: "fq-history", label: "History of Math", url: "/about/history", visible: true },
+  { id: "fq-edarshan", label: "eDarshan", url: "/edarshan", disabled: true, visible: true },
+  { id: "fq-donation", label: "Online Seva & Donation", url: "/seva/donation", visible: true },
+  { id: "fq-utsav", label: "Utsav Calendar", url: "/utsav/calendar", visible: true },
+];
+
+export const DEFAULT_FOOTER_LEGAL_LINKS: FooterLinkItem[] = [
+  { id: "fl-terms", label: "Terms of Use", url: "/legal/terms", visible: true },
+  { id: "fl-disclaimer", label: "Disclaimer", url: "/legal/disclaimer", visible: true },
+  { id: "fl-privacy", label: "Privacy Policy", url: "/legal/privacy", visible: true },
+  { id: "fl-refund", label: "Refund & Cancellation Policy", url: "/legal/refund", visible: true },
+];
+
 export interface SevaBooking {
   id: string;
   devotee: string;
@@ -286,6 +381,9 @@ export interface AdminStoreState {
   customPages: CustomPage[];
   mediaItems: MediaItem[];
   trusteeList: TrusteeItem[];
+  navMenu: NavMenuItem[];
+  footerQuickLinks: FooterLinkItem[];
+  footerLegalLinks: FooterLinkItem[];
   settings: TempleSettings;
 }
 
@@ -311,6 +409,9 @@ export const defaultAdminState: AdminStoreState = {
   customPages: mergeBuiltinPages([]),
   mediaItems: [],
   trusteeList: [],
+  navMenu: DEFAULT_NAV_MENU,
+  footerQuickLinks: DEFAULT_FOOTER_QUICK_LINKS,
+  footerLegalLinks: DEFAULT_FOOTER_LEGAL_LINKS,
   settings: {
     siteName: "Shree Swami Samarth Maharaj Math",
     siteTagline: "Kandewadi, Girgaum, Mumbai • Estd. 1898",
@@ -389,6 +490,18 @@ export function useAdminStore() {
               Array.isArray(payload.data.donationFunds) && payload.data.donationFunds.length > 0
                 ? payload.data.donationFunds
                 : DEFAULT_DONATION_FUNDS,
+            navMenu:
+              Array.isArray(payload.data.navMenu) && payload.data.navMenu.length > 0
+                ? payload.data.navMenu
+                : DEFAULT_NAV_MENU,
+            footerQuickLinks:
+              Array.isArray(payload.data.footerQuickLinks) && payload.data.footerQuickLinks.length > 0
+                ? payload.data.footerQuickLinks
+                : DEFAULT_FOOTER_QUICK_LINKS,
+            footerLegalLinks:
+              Array.isArray(payload.data.footerLegalLinks) && payload.data.footerLegalLinks.length > 0
+                ? payload.data.footerLegalLinks
+                : DEFAULT_FOOTER_LEGAL_LINKS,
             customPages: mergeBuiltinPages(payload.data.customPages),
             settings: {
               ...defaultAdminState.settings,

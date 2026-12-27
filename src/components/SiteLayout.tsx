@@ -59,21 +59,49 @@ export function SiteLayout({ children }: { children: ReactNode }) {
         </div>
         <nav className={`bg-gradient-saffron ${open ? "block" : "hidden"} md:block`}>
           <ul className="mx-auto flex max-w-7xl flex-col px-4 md:flex-row md:flex-wrap md:items-center">
-            <li><Link to="/" className="nav-link">Home</Link></li>
-            <Dropdown k="about" />
-            <li>
-              <span className="nav-link opacity-60 cursor-not-allowed select-none inline-block" title="Disabled">
-                eDarshan
-              </span>
-            </li>
-            <Dropdown k="seva" />
-            <Dropdown k="utsav" />
-            <li>
-              <span className="nav-link opacity-60 cursor-not-allowed select-none inline-block" title="Disabled">
-                An Appeal
-              </span>
-            </li>
-            <Dropdown k="gallery" />
+            {(adminState.navMenu || [])
+              .filter((item) => item.visible)
+              .map((item) => {
+                const visibleChildren = (item.children || []).filter((c) => c.visible);
+                if (visibleChildren.length > 0) {
+                  return (
+                    <li key={item.id} className="group relative">
+                      <span className="nav-link cursor-default">{item.label} ▾</span>
+                      <ul className="invisible absolute left-0 top-full z-50 min-w-60 rounded-b-md border-t-2 border-gold bg-card py-2 opacity-0 shadow-temple transition group-hover:visible group-hover:opacity-100">
+                        {visibleChildren.map((child) => (
+                          <li key={child.id}>
+                            <a
+                              href={child.url}
+                              className="block px-4 py-2 text-sm text-card-foreground hover:bg-secondary hover:text-primary"
+                            >
+                              {child.label}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  );
+                }
+                if (item.disabled) {
+                  return (
+                    <li key={item.id}>
+                      <span
+                        className="nav-link opacity-60 cursor-not-allowed select-none inline-block"
+                        title="Coming Soon…"
+                      >
+                        {item.label}
+                      </span>
+                    </li>
+                  );
+                }
+                return (
+                  <li key={item.id}>
+                    <a href={item.url} className="nav-link">
+                      {item.label}
+                    </a>
+                  </li>
+                );
+              })}
             {navPages.length > 0 && (
               <li className="group relative">
                 <span className="nav-link cursor-default">More ▾</span>
@@ -92,7 +120,6 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                 </ul>
               </li>
             )}
-            <li><Link to="/contact" className="nav-link">Contact Us</Link></li>
           </ul>
         </nav>
       </header>
@@ -120,10 +147,21 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           <div>
             <h3 className="font-display text-xl text-gold">Quick Links</h3>
             <ul className="mt-3 space-y-1 text-sm opacity-80">
-              <li><Link to="/about/history">History of Math</Link></li>
-              <li><span className="opacity-50 cursor-not-allowed">eDarshan</span></li>
-              <li><Link to="/seva/donation">Online Seva & Donation</Link></li>
-              <li><Link to="/utsav/calendar">Utsav Calendar</Link></li>
+              {(adminState.footerQuickLinks || [])
+                .filter((l) => l.visible)
+                .map((l) => (
+                  <li key={l.id}>
+                    {l.disabled ? (
+                      <span className="opacity-50 cursor-not-allowed" title="Coming Soon…">
+                        {l.label}
+                      </span>
+                    ) : (
+                      <a href={l.url} className="hover:text-gold">
+                        {l.label}
+                      </a>
+                    )}
+                  </li>
+                ))}
             </ul>
           </div>
           <div>
@@ -138,9 +176,20 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="border-t border-gold/30 py-4 text-center text-xs opacity-80">
-          {Object.entries(sections.legal.pages).map(([slug, pg], i) => (
-            <span key={slug}>{i > 0 && " | "}<a href={`/legal/${slug}`} className="hover:text-gold">{pg.title}</a></span>
-          ))}
+          {(adminState.footerLegalLinks || [])
+            .filter((l) => l.visible)
+            .map((l, i) => (
+              <span key={l.id}>
+                {i > 0 && " | "}
+                {l.disabled ? (
+                  <span className="opacity-60 cursor-not-allowed">{l.label}</span>
+                ) : (
+                  <a href={l.url} className="hover:text-gold">
+                    {l.label}
+                  </a>
+                )}
+              </span>
+            ))}
           {" | "}
           <Link to="/admin" className="hover:text-gold">Admin</Link>
           <div className="mt-2">© {new Date().getFullYear()} Shree Swami Samarth Maharaj Math, Kandewadi. All rights reserved.</div>

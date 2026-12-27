@@ -4,9 +4,12 @@ import {
   Database,
   Globe,
   Image as ImageIcon,
+  Menu,
+  Plus,
   RotateCcw,
   Server,
   ShieldAlert,
+  Trash2,
   Upload,
   Wifi,
 } from "lucide-react";
@@ -22,20 +25,37 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { TempleSettings, readImageFileAsDataUrl } from "@/lib/adminStore";
+import {
+  FooterLinkItem,
+  NavMenuItem,
+  TempleSettings,
+  readImageFileAsDataUrl,
+} from "@/lib/adminStore";
 
 interface SettingsTabProps {
   settings: TempleSettings;
+  navMenu: NavMenuItem[];
+  footerQuickLinks: FooterLinkItem[];
+  footerLegalLinks: FooterLinkItem[];
   savedBanner: boolean;
   onChange: (next: TempleSettings) => void;
+  onUpdateNavMenu: (next: NavMenuItem[]) => void;
+  onUpdateFooterQuickLinks: (next: FooterLinkItem[]) => void;
+  onUpdateFooterLegalLinks: (next: FooterLinkItem[]) => void;
   onSave: (e: React.FormEvent) => void;
   onResetDefaults: () => void;
 }
 
 export function SettingsTab({
   settings,
+  navMenu,
+  footerQuickLinks,
+  footerLegalLinks,
   savedBanner,
   onChange,
+  onUpdateNavMenu,
+  onUpdateFooterQuickLinks,
+  onUpdateFooterLegalLinks,
   onSave,
   onResetDefaults,
 }: SettingsTabProps) {
@@ -465,6 +485,383 @@ export function SettingsTab({
             <span>
               <strong>Security Note:</strong> Only public configuration (API base URL, public payment key ID, feature flags) is stored here. Keep private API secrets and database credentials in server environment variables.
             </span>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Navigation Menu & Footer Editor */}
+      <Card className="rounded-xl border-border/80 shadow-xs">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-border/60">
+          <div>
+            <CardTitle className="font-display text-lg text-maroon flex items-center gap-2">
+              <Menu className="h-4 w-4 text-primary" />
+              Website Menu & Footer Editor
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Modify top navbar menus, dropdown sublinks, Coming Soon status, and footer links (saved to MongoDB)
+            </CardDescription>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              onUpdateNavMenu([
+                ...navMenu,
+                {
+                  id: `nav-${Date.now().toString().slice(-4)}`,
+                  label: "New Menu",
+                  url: "/seva/donation",
+                  visible: true,
+                },
+              ])
+            }
+            className="text-xs border-gold text-maroon hover:bg-gold"
+          >
+            <Plus className="h-3.5 w-3.5 mr-1" /> Add Top Menu
+          </Button>
+        </CardHeader>
+        <CardContent className="pt-4 space-y-5">
+          <div className="space-y-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-maroon">
+              Top Navigation Menu
+            </h4>
+            {navMenu.map((item, idx) => (
+              <div
+                key={item.id}
+                className="rounded-lg border border-border bg-background p-3 space-y-2.5"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input
+                    value={item.label}
+                    onChange={(e) =>
+                      onUpdateNavMenu(
+                        navMenu.map((m, i) => (i === idx ? { ...m, label: e.target.value } : m))
+                      )
+                    }
+                    className="h-8 text-xs font-semibold w-40"
+                    placeholder="Menu Label"
+                  />
+                  <Input
+                    value={item.url}
+                    onChange={(e) =>
+                      onUpdateNavMenu(
+                        navMenu.map((m, i) => (i === idx ? { ...m, url: e.target.value } : m))
+                      )
+                    }
+                    className="h-8 text-xs font-mono flex-1 min-w-[160px]"
+                    placeholder="/route"
+                  />
+                  <label className="inline-flex items-center gap-1 text-[11px] font-medium text-maroon cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={item.visible}
+                      onChange={(e) =>
+                        onUpdateNavMenu(
+                          navMenu.map((m, i) =>
+                            i === idx ? { ...m, visible: e.target.checked } : m
+                          )
+                        )
+                      }
+                      className="accent-primary"
+                    />
+                    Show
+                  </label>
+                  <label className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(item.disabled)}
+                      onChange={(e) =>
+                        onUpdateNavMenu(
+                          navMenu.map((m, i) =>
+                            i === idx ? { ...m, disabled: e.target.checked } : m
+                          )
+                        )
+                      }
+                      className="accent-primary"
+                    />
+                    Coming Soon
+                  </label>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      onUpdateNavMenu(
+                        navMenu.map((m, i) =>
+                          i === idx
+                            ? {
+                                ...m,
+                                children: [
+                                  ...(m.children || []),
+                                  {
+                                    id: `sub-${Date.now().toString().slice(-4)}`,
+                                    label: "New Sublink",
+                                    url: "/seva/donation",
+                                    visible: true,
+                                  },
+                                ],
+                              }
+                            : m
+                        )
+                      )
+                    }
+                    className="h-7 px-2 text-[11px]"
+                  >
+                    + Sublink
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => onUpdateNavMenu(navMenu.filter((_, i) => i !== idx))}
+                    className="h-7 px-2 text-destructive hover:bg-destructive/10"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+
+                {item.children && item.children.length > 0 && (
+                  <div className="pl-4 border-l-2 border-gold/50 space-y-1.5">
+                    {item.children.map((sub, sIdx) => (
+                      <div key={sub.id} className="flex flex-wrap items-center gap-2">
+                        <Input
+                          value={sub.label}
+                          onChange={(e) =>
+                            onUpdateNavMenu(
+                              navMenu.map((m, i) =>
+                                i === idx
+                                  ? {
+                                      ...m,
+                                      children: (m.children || []).map((c, ci) =>
+                                        ci === sIdx ? { ...c, label: e.target.value } : c
+                                      ),
+                                    }
+                                  : m
+                              )
+                            )
+                          }
+                          className="h-7 text-xs w-40"
+                          placeholder="Sublink Label"
+                        />
+                        <Input
+                          value={sub.url}
+                          onChange={(e) =>
+                            onUpdateNavMenu(
+                              navMenu.map((m, i) =>
+                                i === idx
+                                  ? {
+                                      ...m,
+                                      children: (m.children || []).map((c, ci) =>
+                                        ci === sIdx ? { ...c, url: e.target.value } : c
+                                      ),
+                                    }
+                                  : m
+                              )
+                            )
+                          }
+                          className="h-7 text-xs font-mono flex-1 min-w-[150px]"
+                          placeholder="/path"
+                        />
+                        <label className="inline-flex items-center gap-1 text-[11px] text-maroon cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={sub.visible}
+                            onChange={(e) =>
+                              onUpdateNavMenu(
+                                navMenu.map((m, i) =>
+                                  i === idx
+                                    ? {
+                                        ...m,
+                                        children: (m.children || []).map((c, ci) =>
+                                          ci === sIdx ? { ...c, visible: e.target.checked } : c
+                                        ),
+                                      }
+                                    : m
+                                )
+                              )
+                            }
+                            className="accent-primary"
+                          />
+                          Show
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateNavMenu(
+                              navMenu.map((m, i) =>
+                                i === idx
+                                  ? {
+                                      ...m,
+                                      children: (m.children || []).filter((_, ci) => ci !== sIdx),
+                                    }
+                                  : m
+                              )
+                            )
+                          }
+                          className="text-destructive text-xs px-1.5"
+                          title="Delete sublink"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2 pt-2 border-t border-border/60">
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-maroon">
+                  Footer Quick Links
+                </h4>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    onUpdateFooterQuickLinks([
+                      ...footerQuickLinks,
+                      {
+                        id: `fq-${Date.now().toString().slice(-4)}`,
+                        label: "New Quick Link",
+                        url: "/seva/donation",
+                        visible: true,
+                      },
+                    ])
+                  }
+                  className="h-7 px-2 text-[11px]"
+                >
+                  + Add
+                </Button>
+              </div>
+              {footerQuickLinks.map((lnk, idx) => (
+                <div key={lnk.id} className="flex items-center gap-1.5">
+                  <Input
+                    value={lnk.label}
+                    onChange={(e) =>
+                      onUpdateFooterQuickLinks(
+                        footerQuickLinks.map((l, i) =>
+                          i === idx ? { ...l, label: e.target.value } : l
+                        )
+                      )
+                    }
+                    className="h-7 text-xs w-36"
+                  />
+                  <Input
+                    value={lnk.url}
+                    onChange={(e) =>
+                      onUpdateFooterQuickLinks(
+                        footerQuickLinks.map((l, i) =>
+                          i === idx ? { ...l, url: e.target.value } : l
+                        )
+                      )
+                    }
+                    className="h-7 text-xs font-mono flex-1"
+                  />
+                  <input
+                    type="checkbox"
+                    title="Coming Soon"
+                    checked={Boolean(lnk.disabled)}
+                    onChange={(e) =>
+                      onUpdateFooterQuickLinks(
+                        footerQuickLinks.map((l, i) =>
+                          i === idx ? { ...l, disabled: e.target.checked } : l
+                        )
+                      )
+                    }
+                    className="accent-primary"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateFooterQuickLinks(footerQuickLinks.filter((_, i) => i !== idx))
+                    }
+                    className="text-destructive p-1"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-maroon">
+                  Footer Bottom Menus
+                </h4>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    onUpdateFooterLegalLinks([
+                      ...footerLegalLinks,
+                      {
+                        id: `fl-${Date.now().toString().slice(-4)}`,
+                        label: "New Footer Link",
+                        url: "/legal/terms",
+                        visible: true,
+                      },
+                    ])
+                  }
+                  className="h-7 px-2 text-[11px]"
+                >
+                  + Add
+                </Button>
+              </div>
+              {footerLegalLinks.map((lnk, idx) => (
+                <div key={lnk.id} className="flex items-center gap-1.5">
+                  <Input
+                    value={lnk.label}
+                    onChange={(e) =>
+                      onUpdateFooterLegalLinks(
+                        footerLegalLinks.map((l, i) =>
+                          i === idx ? { ...l, label: e.target.value } : l
+                        )
+                      )
+                    }
+                    className="h-7 text-xs w-36"
+                  />
+                  <Input
+                    value={lnk.url}
+                    onChange={(e) =>
+                      onUpdateFooterLegalLinks(
+                        footerLegalLinks.map((l, i) =>
+                          i === idx ? { ...l, url: e.target.value } : l
+                        )
+                      )
+                    }
+                    className="h-7 text-xs font-mono flex-1"
+                  />
+                  <input
+                    type="checkbox"
+                    title="Show"
+                    checked={lnk.visible}
+                    onChange={(e) =>
+                      onUpdateFooterLegalLinks(
+                        footerLegalLinks.map((l, i) =>
+                          i === idx ? { ...l, visible: e.target.checked } : l
+                        )
+                      )
+                    }
+                    className="accent-primary"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateFooterLegalLinks(footerLegalLinks.filter((_, i) => i !== idx))
+                    }
+                    className="text-destructive p-1"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         </CardContent>
       </Card>

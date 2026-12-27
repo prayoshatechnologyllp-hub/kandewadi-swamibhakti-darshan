@@ -864,8 +864,18 @@ export function AdminDashboard() {
           {activeTab === "settings" && can("manage_settings") && (
             <SettingsTab
               settings={settings}
+              navMenu={state.navMenu || []}
+              footerQuickLinks={state.footerQuickLinks || []}
+              footerLegalLinks={state.footerLegalLinks || []}
               savedBanner={settingsSaved}
               onChange={handleSettingsChange}
+              onUpdateNavMenu={(navMenu) => updateState((prev) => ({ ...prev, navMenu }))}
+              onUpdateFooterQuickLinks={(footerQuickLinks) =>
+                updateState((prev) => ({ ...prev, footerQuickLinks }))
+              }
+              onUpdateFooterLegalLinks={(footerLegalLinks) =>
+                updateState((prev) => ({ ...prev, footerLegalLinks }))
+              }
               onSave={handleSaveSettings}
               onResetDefaults={handleResetDefaults}
             />
